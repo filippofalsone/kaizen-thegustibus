@@ -1,0 +1,108 @@
+/* Kaizen The Gustibus – Relazione dello sprint (Word) e mappa degli incroci tra le persone */
+
+/* ---------- Dati del ciclo ---------- */
+function cicloDi(r){const rs=R(),i=rs.indexOf(r);return{r,from:i>0?rs[i-1]:""}}
+/* sotto-task che appartengono al ciclo che si chiude con la retro r */
+function nelCiclo(t,r){if(t.status=="annullata")return false;return t.status=="fatta"?!!(t.done&&cyc(t.done)==r):!!(t.due&&cyc(t.due)==r)}
+/* chi ha coinvolto chi: {coppie:{"A|B":n}, da:{A:n}, a:{B:n}} */
+function incroci(r){const c={},da={},a={};S.tasks.filter(t=>nelCiclo(t,r)).forEach(t=>{(t.members||[]).forEach(m=>{if(!m||m==t.owner||m=="Tutti"||t.owner=="Tutti")return;const k=t.owner+"|"+m;c[k]=(c[k]||0)+1;da[t.owner]=(da[t.owner]||0)+1;a[m]=(a[m]||0)+1})});return{coppie:c,da,a}}
+
+function relDati(r,who){const{from}=cicloDi(r);const mine=S.tasks.filter(t=>t.owner==who);
+const fatte=mine.filter(t=>t.status=="fatta"&&t.done&&cyc(t.done)==r).sort((a,b)=>(a.done||"").localeCompare(b.done||""));
+const aperte=mine.filter(t=>t.status=="aperta"&&t.due&&t.due<=r).sort((a,b)=>a.due.localeCompare(b.due));
+const dopo=mine.filter(t=>t.status=="aperta"&&(!t.due||t.due>r)).length;
+const isImp=t=>t.tipo=="Imprevisto"||!t.story;const imp=fatte.filter(isImp);
+const min=a=>a.reduce((s,t)=>s+(+t.minuti||0),0);
+const puntuali=fatte.filter(t=>t.due&&t.done<=t.due).length,conScad=fatte.filter(t=>t.due).length;
+const tipi={};fatte.forEach(t=>{const k=t.tipo||(t.story?"Non indicato":"Imprevisto");tipi[k]=tipi[k]||{n:0,min:0};tipi[k].n++;tipi[k].min+=+t.minuti||0});
+const storie={};fatte.filter(t=>!isImp(t)).forEach(t=>{(storie[t.story]=storie[t.story]||[]).push(t)});
+const X=incroci(r),hoC=[],daC=[];Object.entries(X.coppie).forEach(([k,n])=>{const[o,m]=k.split("|");if(o==who)hoC.push([m,n]);if(m==who)daC.push([o,n])});
+hoC.sort((a,b)=>b[1]-a[1]);daC.sort((a,b)=>b[1]-a[1]);
+const part=S.tasks.filter(t=>t.owner!=who&&(t.members||[]).includes(who)&&t.status=="fatta"&&t.done&&cyc(t.done)==r).length;
+return{who,r,from,fatte,aperte,dopo,imp,min,puntuali,conScad,tipi,storie,hoC,daC,part,
+ mig:fatte.filter(t=>t.migliorabile=="SI"),del:fatte.filter(t=>(t.chi_poteva||"").trim()&&t.chi_poteva.trim()!=who)}}
+
+/* ---------- Scrittura del file Word (.docx) senza librerie esterne ---------- */
+const xe=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function wRun(t,o={}){return`<w:r>${o.b||o.c||o.sz||o.i?`<w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.c?`<w:color w:val="${o.c}"/>`:""}${o.sz?`<w:sz w:val="${o.sz}"/>`:""}</w:rPr>`:""}<w:t xml:space="preserve">${xe(t)}</w:t></w:r>`}
+function wP(parts,st,o={}){if(!Array.isArray(parts))parts=[[parts]];return`<w:p>${st||o.after!=null||o.num?`<w:pPr>${st?`<w:pStyle w:val="${st}"/>`:""}${o.num?'<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>':""}${o.after!=null?`<w:spacing w:after="${o.after}"/>`:""}</w:pPr>`:""}${parts.map(p=>wRun(p[0],p[1]||{})).join("")}</w:p>`}
+const wLi=(parts)=>wP(parts,"ListBullet",{num:1});
+function wTab(head,rows,w){const tot=9638;w=w||head.map(()=>Math.floor(tot/head.length));const cell=(t,j,h)=>`<w:tc><w:tcPr><w:tcW w:w="${w[j]}" w:type="dxa"/>${h?'<w:shd w:val="clear" w:color="auto" w:fill="DCE7FA"/>':""}</w:tcPr><w:p><w:pPr><w:spacing w:after="0"/>${j>0&&!h&&/^[\d.,% hmin]+$/.test(String(t))?'<w:jc w:val="right"/>':""}</w:pPr>${wRun(t,h?{b:1}:{})}</w:p></w:tc>`;
+const b='<w:top w:val="single" w:sz="4" w:color="BFBFBF"/><w:left w:val="single" w:sz="4" w:color="BFBFBF"/><w:bottom w:val="single" w:sz="4" w:color="BFBFBF"/><w:right w:val="single" w:sz="4" w:color="BFBFBF"/><w:insideH w:val="single" w:sz="4" w:color="BFBFBF"/><w:insideV w:val="single" w:sz="4" w:color="BFBFBF"/>';
+return`<w:tbl><w:tblPr><w:tblW w:w="${tot}" w:type="dxa"/><w:tblBorders>${b}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map(x=>`<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr>${head.map((h,j)=>cell(h,j,1)).join("")}</w:tr>${rows.map(r=>`<w:tr>${r.map((c,j)=>cell(c,j,0)).join("")}</w:tr>`).join("")}</w:tbl>${wP("","",{after:0})}`}
+const WSTY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="it-IT"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:color w:val="1F3864"/><w:sz w:val="40"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="1F3864"/><w:sz w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="40"/><w:ind w:left="360" w:hanging="360"/></w:pPr></w:style></w:styles>`;
+const WNUM=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`;
+function docx(body){const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+const files=[["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/></Types>`],
+["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+["word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>`],
+["word/styles.xml",WSTY],["word/numbering.xml",WNUM],
+["word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]];
+return zipStore(files)}
+/* archivio ZIP senza compressione (formato richiesto dal .docx) */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+const h=(n,len)=>{const b=new Uint8Array(len);return{b,v:new DataView(b.buffer)}};
+files.forEach(([name,txt])=>{const nb=enc.encode(name),data=enc.encode(txt),crc=crc32(data);
+const L=h(0,30+nb.length);L.v.setUint32(0,0x04034b50,true);L.v.setUint16(4,20,true);L.v.setUint16(6,0x0800,true);L.v.setUint16(8,0,true);L.v.setUint16(10,tm,true);L.v.setUint16(12,dt,true);L.v.setUint32(14,crc,true);L.v.setUint32(18,data.length,true);L.v.setUint32(22,data.length,true);L.v.setUint16(26,nb.length,true);L.v.setUint16(28,0,true);L.b.set(nb,30);
+const C=h(0,46+nb.length);C.v.setUint32(0,0x02014b50,true);C.v.setUint16(4,20,true);C.v.setUint16(6,20,true);C.v.setUint16(8,0x0800,true);C.v.setUint16(10,0,true);C.v.setUint16(12,tm,true);C.v.setUint16(14,dt,true);C.v.setUint32(16,crc,true);C.v.setUint32(20,data.length,true);C.v.setUint32(24,data.length,true);C.v.setUint16(28,nb.length,true);C.v.setUint32(42,off,true);C.b.set(nb,46);
+parts.push(L.b,data);cen.push(C.b);off+=L.b.length+data.length});
+const csz=cen.reduce((s,b)=>s+b.length,0);const E=h(0,22);E.v.setUint32(0,0x06054b50,true);E.v.setUint16(8,files.length,true);E.v.setUint16(10,files.length,true);E.v.setUint32(12,csz,true);E.v.setUint32(16,off,true);
+return new Blob([...parts,...cen,E.b],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
+
+/* ---------- Relazione dello sprint ---------- */
+function relBody(D){const p=S.people.find(x=>x.name==D.who)||{};const o=[];const H1=t=>o.push(wP(t,"Heading1")),H2=t=>o.push(wP(t,"Heading2")),T=(t,op)=>o.push(wP(Array.isArray(t)?t:[[t,op]]));
+const st=id=>S.stories.find(x=>x.id==id)||{};const mm=t=>+t.minuti>0?fmtMin(t.minuti):"";
+o.push(wP("Relazione dello sprint","Title"));
+T([[D.who,{b:1,sz:28}],[p.role?"  ·  "+p.role:"",{c:"595959",sz:24}]]);
+T(`Ciclo ${D.from?"dal "+d4(D.from)+" ":""}alla retrospettiva del ${d4(D.r)} · preparata il ${d4(TODAY)} con l'app Kaizen The Gustibus`,{c:"7F7F7F",sz:18,i:1});
+H1("1. In sintesi");
+const tMin=D.min(D.fatte),iMin=D.min(D.imp);
+o.push(wTab(["Indicatore","Valore"],[["Attività fatte come responsabile",D.fatte.length],["Tempo registrato",fmtMin(tMin)],["Fatte entro la scadenza",D.conScad?Math.round(D.puntuali/D.conScad*100)+"% ("+D.puntuali+" su "+D.conScad+")":"—"],["Imprevisti",D.imp.length+(iMin?" · "+fmtMin(iMin):"")],["Attività di colleghi a cui hai partecipato",D.part],["Ancora aperte del ciclo",D.aperte.length],["Già in programma per i cicli successivi",D.dopo]],[6400,3238]));
+const sm=D.fatte.filter(t=>t.minuti==null||t.minuti==="").length;if(sm)T(`Per ${sm} attività su ${D.fatte.length} non sono stati indicati i minuti: il tempo reale è più alto.`,{i:1,c:"7F7F7F",sz:20});
+H1("2. Attività svolte per storia");
+const ks=Object.keys(D.storie).sort((a,b)=>D.storie[b].length-D.storie[a].length);
+if(!ks.length)T("Nessuna attività di storia chiusa in questo ciclo.",{i:1});
+ks.forEach(k=>{const s=st(k),a=D.storie[k];H2(`${k} – ${s.title||""}  (${a.length} ${a.length==1?"attività":"attività"}${D.min(a)?", "+fmtMin(D.min(a)):""})`);a.forEach(t=>o.push(wLi([[t.desc,{b:1}],[`  ·  fatta il ${d4(t.done)}${mm(t)?" · "+mm(t):""}${t.migliorabile=="SI"?" · migliorabile":""}`,{c:"595959"}]])))});
+H1("3. Imprevisti");
+if(!D.imp.length)T("Nessun imprevisto registrato in questo ciclo.",{i:1});else{T(`${D.imp.length} imprevisti${iMin?", per un totale di "+fmtMin(iMin):""}.`);o.push(wTab(["Imprevisto","Fatto il","Tempo"],D.imp.map(t=>[t.desc,d4(t.done),mm(t)||"—"]),[6638,1500,1500]))}
+H1("4. Tempo per tipo di attività");
+const tp=Object.entries(D.tipi).sort((a,b)=>b[1].min-a[1].min||b[1].n-a[1].n);
+if(!tp.length)T("Nessuna attività fatta in questo ciclo.",{i:1});else o.push(wTab(["Tipo","Attività","Tempo","Quota del tempo"],tp.map(([k,v])=>[k,v.n,fmtMin(v.min),tMin?Math.round(v.min/tMin*100)+"%":"—"]),[3838,1600,2000,2200]));
+H1("5. Collaborazione con i colleghi");
+T("Sotto-task del ciclo in cui hai coinvolto altre persone, e quelli in cui ti hanno coinvolto.");
+o.push(wTab(["Ho coinvolto","Sotto-task"],D.hoC.length?D.hoC:[["Nessuno","—"]],[6400,3238]));
+o.push(wTab(["Sono stato coinvolto da","Sotto-task"],D.daC.length?D.daC:[["Nessuno","—"]],[6400,3238]));
+H1("6. Migliorabili e delegabili");
+if(!D.mig.length&&!D.del.length)T("Nessuna attività segnata come migliorabile o delegabile.",{i:1});
+D.mig.forEach(t=>o.push(wLi([["Migliorabile: ",{b:1}],[t.desc+(mm(t)?" ("+mm(t)+")":"")]])));
+D.del.filter(t=>t.migliorabile!="SI").forEach(t=>o.push(wLi([["Delegabile: ",{b:1}],[t.desc]])));
+D.mig.filter(t=>(t.chi_poteva||"").trim()&&t.chi_poteva.trim()!=D.who).forEach(t=>o.push(wLi([["Poteva farlo: ",{b:1}],[t.chi_poteva+" – "+t.desc]])));
+H1("7. Ancora aperte");
+if(!D.aperte.length)T("Tutte le attività previste nel ciclo sono state chiuse.",{i:1});else o.push(wTab(["Attività","Storia","Scadenza"],D.aperte.map(t=>[t.desc,t.story||"Imprevisto",d4(t.due)+(t.due<TODAY?" (scaduta)":"")]),[5638,1800,2200]));
+H1("8. Le mie riflessioni");
+[["Cosa è andato bene"],["Cosa migliorare"],["Cosa mi serve dagli altri"]].forEach(([q])=>{H2(q);T("Scrivi qui…",{c:"A6A6A6",i:1});T("");});
+return o.join("")}
+function relDownload(r,who){if(!ME)return;if(!(ME.is_admin)&&who!=ME.name){toast("Solo gli amministratori possono scaricare la relazione di altre persone.");return}
+const D=relDati(r,who);if(!D.fatte.length&&!D.aperte.length&&!D.hoC.length&&!D.daC.length){toast("Nessuna attività di "+who+" in questo ciclo.");return}
+const blob=docx(relBody(D));const name=("Relazione_sprint_"+r+"_"+who).replace(/[^A-Za-z0-9_-]+/g,"_")+".docx";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("Relazione scaricata: "+name)}
+function relBox(r){if(!ME)return"";const opts=ME.is_admin?active():[ME.name];
+return`<div class="xpbox"><b>Relazione dello sprint (Word)</b><span class="off">Prepara il documento Word con le attività del ciclo: in sintesi, per storia, imprevisti, tempo per tipo, collaborazione con i colleghi, migliorabili e ancora aperte. In fondo ci sono le tre domande da completare a mano.</span><div class="xprow"><select id="rlw" aria-label="Persona">${opts.map(n=>`<option value="${esc(n)}"${n==ME.name?" selected":""}>${n==ME.name?"La mia relazione ("+esc(n)+")":esc(n)}</option>`).join("")}</select><button type="button" class="btn p" id="rlgo">Scarica la relazione</button></div></div>`}
+
+/* ---------- Mappa degli incroci (solo amministratori) ---------- */
+function mappaBox(r){if(!(ME&&ME.is_admin))return"";const X=incroci(r);const R0=Object.keys(X.da).sort((a,b)=>X.da[b]-X.da[a]),C0=Object.keys(X.a).sort((a,b)=>X.a[b]-X.a[a]);
+const tot=Object.values(X.coppie).reduce((s,n)=>s+n,0);if(!tot)return`<h3 class="rh">Chi ha coinvolto chi</h3><p class="note">Nessun sotto-task condiviso in questo ciclo.</p>`;
+const mx=Math.max(...Object.values(X.coppie));const ab=n=>n.split(" ").map((w,i)=>i?w[0]+".":w).join(" ");
+const silenti=active().filter(n=>!X.da[n]&&X.a[n]);
+return`<h3 class="rh">Chi ha coinvolto chi <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3><p class="note" style="margin-top:0">Righe: chi ha creato il sotto-task e ha coinvolto altri. Colonne: chi è stato coinvolto. Il numero è quanti sotto-task del ciclo hanno in comune.</p>
+<div class="scroll"><table class="mx"><thead><tr><th class="mr">ha coinvolto ↓</th>${C0.map(c=>`<th class="mc" title="${esc(c)}"><span>${esc(ab(c))}</span></th>`).join("")}<th class="mc"><span>totale</span></th></tr></thead><tbody>
+${R0.map(rw=>`<tr><th class="mr">${esc(rw)}</th>${C0.map(c=>{const n=X.coppie[rw+"|"+c]||0;if(rw==c)return'<td class="me"></td>';if(!n)return'<td class="z">·</td>';const a=0.14+0.86*n/mx;return`<td title="${esc(rw)} ha coinvolto ${esc(c)} in ${n} sotto-task" style="background:rgba(37,125,224,${a.toFixed(2)});color:${a>0.55?"#fff":"var(--ink)"}">${n}</td>`}).join("")}<td class="tt">${X.da[rw]}</td></tr>`).join("")}
+<tr><th class="mr off">coinvolto in</th>${C0.map(c=>`<td class="tt">${X.a[c]}</td>`).join("")}<td class="tt">${tot}</td></tr></tbody></table></div>
+${silenti.length?`<p class="note">Coinvolti ma non hanno mai coinvolto altri: ${silenti.map(esc).join(", ")}.</p>`:""}`}
