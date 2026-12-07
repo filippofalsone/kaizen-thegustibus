@@ -1,0 +1,62 @@
+/* Kaizen The Gustibus – Avvio, accesso, comandi e aggiornamento in tempo reale */
+function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!ME.is_admin;$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Persone"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();keepV()}
+const add=()=>({plan:()=>taskForm(),storie:()=>storyForm(),gantt:()=>storyForm(),retro:retroForm,persone:()=>personForm()})[V.tab]();
+$("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(ME&&ME.is_admin)){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
+document.addEventListener("click",e=>{const b=e.target.closest("button,[data-edit],[data-tog],[data-sedit]");if(!b)return;const d=b.dataset;
+if(d.t){V.tab=d.t;draw()}else if(d.amb){V.amb=d.amb;draw()}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
+else if(d.done){const t=S.tasks.find(x=>x.id==d.done);if(t.status=="fatta"){t.status="aperta";t.done="";save();draw()}else if(t.status=="aperta"){t.status="fatta";t.done=TODAY;save();draw();if(t.minuti==null||t.minuti==="")minDlg(t)}}
+else if(d.qm){$("qmv").value=d.qm}
+else if(b.id=="pmadd"){pmAdd()}
+else if(d.pmconv){const t=(S.pm||[]).find(x=>x.id==d.pmconv);if(t)taskForm(null,"",{desc:t.desc,due:t.due,done:()=>{t.status="annullata";t.note=((t.note||"")+" [trasformato in sotto-task "+TODAY+"]").trim()}})}
+else if(d.pmdel){const t=(S.pm||[]).find(x=>x.id==d.pmdel);if(t){if(b.dataset.c){t.status="annullata";save();draw();toast("Promemoria tolto.")}else{b.dataset.c=1;b.textContent="Conferma"}}}
+else if(b.id=="accre"){ACC=null;draw()}
+else if(b.id=="nvok"){try{localStorage.setItem(SEENK(),new Date().toISOString())}catch(e){}draw()}
+else if(b.id=="bkgo"){backup(b)}
+else if(b.id=="sqx"){V.sq="";draw();$("sq").focus()}
+else if(b.id=="qx"){V.q="";if(V.sta=="tutte")V.sta="aperta";draw();$("q").focus()}
+else if(b.id=="xpgo"){const v=$("xp").value;xpDownload(V.rc,v=="__me"?ME.name:v)}
+else if(d.edit)taskForm(S.tasks.find(x=>x.id==d.edit));else if(d.sedit)storyForm(st(d.sedit));else if(d.newfor)taskForm(null,d.newfor);
+else if(d.tog){V.open[d.tog]=!V.open[d.tog];draw()}else if(d.pedit!=null)personForm(+d.pedit);else if(d.rdel){S.retros=S.retros.filter(r=>r!=d.rdel);save();draw()}
+else if(d.pk){b.classList.toggle("on")}});
+document.addEventListener("change",e=>{if(e.target.id=="per"){V.per=e.target.value;draw()}if(e.target.id=="gEnd"){V.gEnd=e.target.value;draw()}if(e.target.id=="rc"){V.rc=e.target.value;draw()}if(e.target.id=="ord"){V.ord=e.target.value;draw()}if(e.target.id=="tc"){V.tc=e.target.value;draw()}if(e.target.id=="tpf"){V.tp=e.target.value;draw()}if(e.target.id=="sbyc"){V.sOrd=e.target.checked?"rec":"code";draw()}if(e.target.id=="byc"){V.ord=e.target.checked?"rec":"asc";draw()}if(e.target.id=="xp"){V.xp=e.target.value}});
+/* ---------- Accesso ---------- */
+const LB=()=>$("lbody");
+function showLogin(msg,err,mode){$("login").hidden=false;mode=mode||"in";
+if(mode=="cfg"){LB().innerHTML=`<p class="lerr">${esc(msg)}</p>`;return}
+if(mode=="newpw"){LB().innerHTML=`<p class="lmsg">${esc(msg||"Scegli la tua password personale.")}</p><p class="lmsg">Almeno 10 caratteri, con lettere e numeri. Non usare la password provvisoria.</p><label>Nuova password<input id="lp" type="password" autocomplete="new-password" minlength="10" required></label><label>Ripeti la nuova password<input id="lp2" type="password" autocomplete="new-password" minlength="10" required></label><p class="lerr" id="lerr"></p><button class="btn p" id="lgo">Salva la password</button>${err?'<button type="button" class="lnk" id="lback">Annulla</button>':""}`;
+if($("lback"))$("lback").onclick=()=>{$("login").hidden=true};
+$("lf").onsubmit=async e=>{e.preventDefault();const pw=$("lp").value;if(pw.length<10||!/[A-Za-z]/.test(pw)||!/\d/.test(pw)){$("lerr").textContent="Servono almeno 10 caratteri, con lettere e numeri.";return}if(pw!==$("lp2").value){$("lerr").textContent="Le due password non coincidono.";return}$("lgo").disabled=true;const{data,error}=await sb.auth.updateUser({password:pw,data:{pw_set:true}});$("lgo").disabled=false;if(error){$("lerr").textContent=/different/i.test(error.message)?"La nuova password deve essere diversa da quella attuale.":/weak|short|characters/i.test(error.message)?"Password troppo debole: allungala e usa lettere e numeri.":error.message;return}inRec=false;if(location.hash)history.replaceState(null,"",location.pathname+location.search);const{data:sd}=await sb.auth.getSession();if(ME&&err){$("login").hidden=true;toast("Password cambiata.")}else enter(sd.session||{user:data.user})};return}
+LB().innerHTML=`<p class="lmsg">Accedi con la tua email e la password che ti ha dato l'amministratore.</p><label>Email<input id="le" type="email" autocomplete="username" required></label><label>Password<input id="lp" type="password" autocomplete="current-password" required></label><p class="${err?"lerr":"lmsg"}" id="lerr">${esc(msg||"")}</p><button class="btn p" id="lgo">Entra</button><button type="button" class="lnk" id="lfg">Password dimenticata?</button><a class="lnk" href="manuale.html" style="text-align:center">Leggi il manuale d'uso</a>`;
+$("lfg").onclick=async()=>{const em=$("le").value.trim();if(!em){$("lerr").className="lerr";$("lerr").textContent="Scrivi prima la tua email.";return}const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("lerr").className=error?"lerr":"lmsg";$("lerr").textContent=error?error.message:"Se l'email è registrata riceverai un link per scegliere una nuova password."};
+$("lf").onsubmit=async e=>{e.preventDefault();const em=$("le").value.trim(),pw=$("lp").value;if(!em||!pw)return;$("lgo").disabled=true;$("lerr").className="lmsg";$("lerr").textContent="Accesso in corso…";const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});$("lgo").disabled=false;if(error){$("lerr").className="lerr";$("lerr").textContent=/invalid/i.test(error.message)?"Email o password non corrette.":error.message;return}enter(data.session)}}
+let chan=null,rT=null,pend=false,inRec=false;
+function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pend=true;return}await busy;try{await load();draw()}catch(e){setSync("Non collegato",0)}},600)}
+$("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
+/* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
+   se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
+const APP_VER="2.0";
+function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
+const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
+if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
+try{sessionStorage.setItem(k,n+1)}catch(e){}location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash)}).catch(()=>{})}catch(e){}}
+checkVer();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"){checkVer();if(ME){remote();touchAcc()}}});
+async function enter(session){if(!session){showLogin();return}
+try{await load()}catch(e){showLogin("Errore di collegamento al database: "+(e.message||e),1);return}
+const em=(session.user.email||"").toLowerCase();ME=S.people.find(p=>(p.email||"").toLowerCase()==em&&p.active)||null;
+if(!ME){await sb.auth.signOut();showLogin("L'account "+em+" non è abilitato. Chiedi all'amministratore di inserire la tua email nella scheda Persone.",1);return}
+const md=(session.user.user_metadata)||{};if(!md.pw_set){showLogin("Primo accesso: per sicurezza scegli ora la tua password personale.",0,"newpw");return}
+V.me=ME.name;V.tab="andamento";V.tp="";$("login").hidden=true;touchAcc(true);
+$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.is_admin?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;
+$("chpw").onclick=()=>showLogin("Cambia la tua password.",1,"newpw");
+$("out").onclick=async()=>{await busy;if(chan)sb.removeChannel(chan);chan=null;ME=null;await sb.auth.signOut();showLogin("Sei uscito.")};
+if(!chan)chan=sb.channel("kaizen").on("postgres_changes",{event:"*",schema:"public"},remote).subscribe();
+draw()}
+async function boot(){if(!sb){showLogin("Configurazione mancante: apri config.js e inserisci l'indirizzo e la chiave del progetto Supabase.",1,"cfg");return}
+sb.auth.onAuthStateChange((ev,ses)=>{if(ev=="PASSWORD_RECOVERY"){inRec=true;showLogin("",0,"newpw")}});
+const{data}=await sb.auth.getSession();if(inRec||/type=recovery/.test(location.hash))return;if(data.session)enter(data.session);else showLogin()}
+function pmAdd(){const v=($("pmT").value||"").trim();if(!v){$("pmT").focus();return}S.pm.push({id:"t"+Date.now(),desc:v,story:"",owner:ME.name,members:[],due:$("pmD").value||"",done:"",status:"aperta",prio:"Media",cad:"Una tantum",note:"",tipo:"Promemoria",categoria:"",minuti:null,migliorabile:"",chi_poteva:"",sigla:"",created_at:new Date().toISOString()});save();draw();setTimeout(()=>{const x=$("pmT");if(x)x.focus()},0)}
+document.addEventListener("keydown",e=>{if(e.target.id=="pmT"&&e.key=="Enter"){e.preventDefault();pmAdd()}});
+let sqT;document.addEventListener("input",e=>{if(e.target.id!="sq")return;const v=e.target.value;clearTimeout(sqT);sqT=setTimeout(()=>{V.sq=v;draw();const q=$("sq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
+let qT;document.addEventListener("input",e=>{if(e.target.id!="q")return;const v=e.target.value;clearTimeout(qT);qT=setTimeout(()=>{const was=!V.q;V.q=v;if(was&&v)V.sta="tutte";if(!v&&V.sta=="tutte")V.sta="aperta";draw();const q=$("q");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
+boot();

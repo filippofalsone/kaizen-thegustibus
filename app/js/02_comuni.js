@@ -1,0 +1,67 @@
+/* Kaizen The Gustibus – Funzioni comuni: date, filtri, schede, visibilità, novità */
+const TODAY=d0.getFullYear()+"-"+String(d0.getMonth()+1).padStart(2,"0")+"-"+String(d0.getDate()).padStart(2,"0");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const it=x=>x?x.slice(8,10)+"/"+x.slice(5,7):"";
+const itY=x=>x?it(x)+"/"+x.slice(2,4):"";
+const R=()=>S.retros.slice().sort();
+const nextR=()=>R().find(r=>r>=TODAY)||"";
+const lastR=()=>R().filter(r=>r<TODAY).pop()||"";
+const cyc=d=>R().find(r=>r>=d)||"oltre";
+const st=id=>S.stories.find(s=>s.id==id);
+const active=()=>S.people.filter(p=>p.active).map(p=>p.name);
+const ICON={andamento:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>',plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',storie:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>',retro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>',gantt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v16h18"/><path d="M7 8h7M10 12h8M7 16h5"/></svg>',persone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg>'};
+const V={tab:"plan",me:"Manuel",amb:"mie",per:"next",sta:"aperta",sAmb:"mie",open:{},gPh:"tutte",gEnd:"",gWho:"tutte"};
+try{Object.assign(V,JSON.parse(localStorage.getItem(KEY+"-view"))||{})}catch(e){}
+const keepV=()=>{try{localStorage.setItem(KEY+"-view",JSON.stringify({tab:V.tab,me:V.me,amb:V.amb,per:V.per,sta:V.sta,sAmb:V.sAmb,gPh:V.gPh,gEnd:V.gEnd,gWho:V.gWho}))}catch(e){}};
+const $=id=>document.getElementById(id);
+function tabs(){$("tabs").innerHTML=[["andamento","Andamento"+(()=>{const n=novita().length;return n?` <span class="nvb">${n}</span>`:""})()],["plan","Kaizen Plan"],["storie","Storie"],["gantt","Gantt"],["retro","Retrospettive"],["persone","Persone"]].map(t=>`<button type="button" class="tab${V.tab==t[0]?" on":""}" data-t="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join("");
+$("me").innerHTML=active().map(n=>`<option${n==V.me?" selected":""}>${esc(n)}</option>`).join("");if(!active().includes(V.me)){V.me=active()[0]||""}
+const adm=!!(ME&&ME.is_admin),lab=document.querySelector(".who span");if(!adm&&ME){V.me=ME.name;$("me").innerHTML=`<option selected>${esc(ME.name)}</option>`}$("me").disabled=!adm;$("me").title=adm?"Solo per gli amministratori: vedi l'app come un'altra persona":"";if(lab)lab.textContent=adm?"Stai guardando come":"Utente"}
+const inAmb=t=>V.amb=="tutte"||(V.amb=="mie"?t.owner==V.me:(t.owner!=V.me&&t.members.includes(V.me))||(t.owner==V.me&&t.members.length>0));
+const inPer=t=>{if(V.per=="all")return true;if(V.per.startsWith("upto:")){const D=V.per.slice(5);if(t.status=="fatta")return t.done>=lastR();return !!t.due&&t.due<=D}if(V.per=="next"){if(t.status=="fatta")return t.done>=lastR();return t.due<=nextR()}return cyc(t.due)==V.per};
+const inSta=(t,s)=>s=="tutte"||(s=="scadute"?t.status=="aperta"&&t.due<TODAY:t.status==s);
+function seg(name,opts){return `<div class="seg">${opts.map(o=>`<button type="button" data-${name}="${o[0]}" class="${V[name]==o[0]?"on":""}">${o[1]}</button>`).join("")}</div>`}
+function tag(id){const s=st(id);return s?`<span class="tag" style="background:${s.color}">${esc(s.id)} · ${esc(s.title)}</span>`:`<span class="tag" style="background:#eceff3">Senza storia</span>`}
+function ppl(t){return `<div class="meta ppl"><span class="r${t.owner==V.me?" me":""}">${esc(t.owner)}</span>${t.members.map(n=>`<span class="${n==V.me?"me":""}">${esc(n)}</span>`).join("")}</div>`}
+const TIPI=["Pianificata","Ordinaria","Straordinaria","Imprevisto","In valutazione"];
+const uniq=k=>[...new Set(S.tasks.map(t=>(t[k]||"").trim()).filter(v=>v&&v!="---"))].sort((a,b)=>a.localeCompare(b,"it"));
+const fmtMin=m=>{m=Math.round(+m||0);return m>=60?(Math.floor(m/60)+" h"+(m%60?" "+Math.round(m%60)+" min":"")):Math.round(m)+" min"};
+/* Elenco a tendina con la voce "Altro…" che apre un campo libero (funziona anche su iPhone, dove i suggerimenti non compaiono) */
+function scelta(id,arr,val,ph,alt){const L=arr.slice();if(val&&!L.includes(val))L.unshift(val);
+return `<select id="${id}S" data-alt="${id}"><option value="">—</option>${L.map(v=>`<option value="${esc(v)}"${v==val?" selected":""}>${esc(v)}</option>`).join("")}<option value="__alt">➕ ${esc(alt)}</option></select><input id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" hidden style="margin-top:6px">`}
+document.addEventListener("change",e=>{const sel=e.target;if(!sel.dataset||!sel.dataset.alt)return;const inp=document.getElementById(sel.dataset.alt);if(!inp)return;if(sel.value=="__alt"){inp.hidden=false;inp.value="";inp.focus()}else{inp.hidden=true;inp.value=sel.value}});
+const dl=(id,arr)=>`<datalist id="${id}">${arr.map(v=>`<option value="${esc(v)}">`).join("")}</datalist>`;
+let simpTs=null;const sIsImp=x=>{if(simpTs===null){const c={};S.stories.forEach(y=>{if(y.created_at)c[y.created_at]=(c[y.created_at]||0)+1});const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];simpTs=k&&c[k]>3?k:""}return !!simpTs&&x.created_at==simpTs};
+const dayOf=x=>{const d=x?new Date(x):null;return d&&!isNaN(d)?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):""};
+const hhmm=x=>{const d=new Date(x);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function sSec(x){const d=dayOf(x.created_at);if(!d)return"Data di inserimento non disponibile";const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");return(d==TODAY?"Inserite oggi":d==ys?"Inserite ieri":"Inserite il "+itY(d))+(sIsImp(x)?" · importate dal foglio Kaizen":"")}
+let impTs=null;const isImp=t=>{if(impTs===null){const c={};S.tasks.forEach(x=>{if(x.origin&&x.created_at)c[x.created_at]=(c[x.created_at]||0)+1});impTs=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||""}return !!impTs&&t.created_at==impTs};
+const loc=x=>{const d=new Date(x);return isNaN(d)?null:d};
+const insDay=t=>{const d=t.created_at?loc(t.created_at):null;return d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):""};
+function insSec(t){const d=insDay(t);if(!d)return"Data di inserimento non disponibile";const y=new Date(Date.now()-864e5);const ys=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+return(d==TODAY?"Inseriti oggi":d==ys?"Inseriti ieri":"Inseriti il "+itY(d))+(isImp(t)?" · importati dal foglio Kaizen":"")}
+const insTime=t=>{const d=t.created_at&&!isImp(t)?loc(t.created_at):null;return d?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):""};
+function isDraft(x){return !!x.bozza&&(!x.pubblica_dal||x.pubblica_dal>TODAY)}
+function visTag(x){if(!x)return"";let h="";if(x.riservata)h+=`<span class="vtag">🔒 Riservata</span>`;if(isDraft(x))h+=`<span class="vtag b">📝 Bozza${x.pubblica_dal?" · si pubblica il "+it(x.pubblica_dal):" · non pubblicata"}</span>`;return h}
+function visBox(x){if(!(ME&&ME.is_admin))return"";const d=isDraft(x);return `<details class="w kz vis"${x.riservata||d?" open":""}><summary>Visibilità <small>riservata, bozza, pubblicazione · solo amministratori</small></summary><div class="f">
+<label class="chk w"><input type="checkbox" id="vbR"${x.riservata?" checked":""}><span><b>Riservata</b>: la vedono solo gli amministratori, il responsabile e le persone coinvolte.</span></label>
+<label class="chk w"><input type="checkbox" id="vbB"${d?" checked":""}><span><b>Bozza</b>: la vedono solo gli amministratori finché non è pubblicata. Togli la spunta per pubblicarla subito.</span></label>
+<div class="w" id="vbDw"${d?"":" hidden"}><label for="vbD">Pubblica automaticamente dal (facoltativo)</label><input id="vbD" type="date" value="${d?x.pubblica_dal||"":""}"><p class="note" style="margin:4px 0 0">Vuoto: resta in bozza finché non togli la spunta.</p></div></div></details>`}
+function visBind(f){const b=f.querySelector("#vbB"),w=f.querySelector("#vbDw");if(b&&w)b.addEventListener("change",()=>{w.hidden=!b.checked})}
+function visRead(x){if(!(ME&&ME.is_admin)||!$("vbR"))return{};const was=isDraft(x),b=$("vbB").checked,o={riservata:$("vbR").checked};
+if(b){o.bozza=true;o.pubblica_dal=$("vbD").value}else if(was){o.bozza=false;o.pubblica_dal=TODAY}else{o.bozza=false;if(x.pubblica_dal===undefined)o.pubblica_dal=""}return o}
+function card(t){const late=t.status=="aperta"&&t.due<TODAY;const when=t.status=="fatta"?"Fatta il "+it(t.done):t.status=="annullata"?"Annullata":(late?"Scaduta il ":"Entro ")+it(t.due);
+return `<div class="card ${t.status}${late?" late":""}"><button type="button" class="ck" data-done="${t.id}" aria-label="Segna come fatta"${t.status=="annullata"?" disabled":""}>${t.status=="fatta"?"✓":""}</button><div style="flex:1"><div class="t" data-edit="${t.id}">${esc(t.desc)}</div><div class="meta">${tag(t.story)}${visTag(t)}${visTag(st(t.story))}<span class="${late?"late-t":""}">${when}</span>${V.tab=="plan"&&V.ord=="rec"&&insTime(t)?`<span class="off">inserito alle ${insTime(t)}</span>`:""}${t.prio=="Alta"?'<span class="late-t">Alta</span>':""}${t.tipo?`<span>${esc(t.tipo)}</span>`:""}${t.minuti!=null&&t.minuti!==""?`<span>${fmtMin(t.minuti)}</span>`:""}${t.migliorabile=="SI"?`<span class="kzm">Migliorabile</span>`:""}${t.cad!="Una tantum"?`<span>${esc(t.cad)}</span>`:""}</div>${ppl(t)}</div><button type="button" class="edit" data-edit="${t.id}">Modifica</button></div>`}
+const norm=x=>(x||"").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const hit=(t,q)=>{const st=S.stories.find(x=>x.id==t.story);const h=norm([t.desc,t.note,t.story,st&&st.title,t.sigla,t.categoria,t.owner,(t.members||[]).join(" "),t.origin].join(" "));return norm(q).split(/\s+/).filter(Boolean).every(w=>h.includes(w))};
+const SEENK=()=>"kz-seen-"+(ME?ME.name:"");
+function seenAt(){try{const v=localStorage.getItem(SEENK());if(v)return v;const d=new Date(Date.now()-3*864e5).toISOString();localStorage.setItem(SEENK(),d);return d}catch(e){return new Date(Date.now()-3*864e5).toISOString()}}
+function novita(){if(!ME)return[];const since=seenAt(),em=(ME.email||"").toLowerCase(),who=x=>{const p=S.people.find(p=>(p.email||"").toLowerCase()==(x||"").toLowerCase());return p?p.name:(x||"").split("@")[0]};
+const mine=x=>x.owner==ME.name||(x.members||[]).includes(ME.name);const by=x=>x.updated_by&&x.updated_by.toLowerCase()!=em&&x.updated_at&&x.updated_at>since;
+const out=[],sd=since.slice(0,10),pub=x=>!ME.is_admin&&x.pubblica_dal&&x.pubblica_dal<=TODAY&&x.pubblica_dal>=sd&&!isDraft(x);
+S.stories.filter(x=>mine(x)&&pub(x)).forEach(x=>out.push({k:"s",id:x.id,when:x.pubblica_dal+"T23:59",txt:`È stata pubblicata la storia <b>${esc(x.id)} – ${esc(x.title)}</b>${x.owner==ME.name?" (sei il responsabile)":""}`}));
+S.tasks.filter(t=>mine(t)&&pub(t)).forEach(t=>out.push({k:"t",id:t.id,when:t.pubblica_dal+"T23:59",txt:`È stato pubblicato il sotto-task <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""}${t.due&&t.status=="aperta"?" · entro "+it(t.due):""}`}));
+S.stories.filter(x=>mine(x)&&by(x)&&!pub(x)).forEach(x=>{const nuova=x.created_at&&x.created_at>since;out.push({k:"s",id:x.id,when:x.updated_at,txt:`<b>${esc(who(x.updated_by))}</b> ${nuova?"ti ha assegnato la storia":x.status=="annullata"?"ha annullato la storia":x.phase=="Chiusa"?"ha chiuso la storia":"ha modificato la storia"} <b>${esc(x.id)} – ${esc(x.title)}</b>${x.owner==ME.name?" (sei il responsabile)":""}`})});
+S.tasks.filter(t=>mine(t)&&by(t)&&!pub(t)).forEach(t=>{const nuovo=t.created_at&&t.created_at>since;out.push({k:"t",id:t.id,when:t.updated_at,txt:`<b>${esc(who(t.updated_by))}</b> ${nuovo?"ti ha assegnato il sotto-task":t.status=="fatta"?"ha segnato fatto":t.status=="annullata"?"ha annullato":"ha modificato"} <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""}${t.due&&t.status=="aperta"?" · entro "+it(t.due):""}`})});
+return out.sort((a,b)=>a.when<b.when?1:-1)}
+let accT=0;function touchAcc(force){if(!sb||!ME)return;if(!force&&Date.now()-accT<30*60e3)return;accT=Date.now();try{sb.rpc("touch_access").then(()=>{},()=>{})}catch(e){}}
