@@ -4,8 +4,9 @@ const add=()=>({plan:()=>taskForm(),storie:()=>storyForm(),gantt:()=>storyForm()
 $("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(ME&&ME.is_admin)){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-edit],[data-tog],[data-sedit]");if(!b)return;const d=b.dataset;
 if(d.t){V.tab=d.t;draw()}else if(d.amb){V.amb=d.amb;draw()}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
-else if(d.done){const t=S.tasks.find(x=>x.id==d.done);if(t.status=="fatta"){t.status="aperta";t.done="";save();draw()}else if(t.status=="aperta"){t.status="fatta";t.done=TODAY;save();draw();if(t.minuti==null||t.minuti==="")minDlg(t)}}
-else if(d.qm){$("qmv").value=d.qm}
+else if(d.pub){const[k,id]=[d.pub.slice(0,1),d.pub.slice(2)];const x=(k=="s"?S.stories:S.tasks).find(y=>y.id==id);if(x&&canPub(x)){const nome=k=="s"?id+" – "+x.title:x.desc;if(confirm(`Pubblicare "${nome}"?\nDa adesso la vedranno il responsabile e le persone coinvolte${k=="s"?", con tutti i suoi sotto-task":""}.`)){x.bozza=false;x.pubblica_dal=TODAY;save();draw();toast("Pubblicato: "+nome)}}}
+else if(d.done){const t=S.tasks.find(x=>x.id==d.done);if(t.status=="fatta"){t.status="aperta";t.done="";save();draw()}else if(t.status=="aperta"){minDlg(t,()=>{t.status="fatta";t.done=TODAY})}}
+
 else if(b.id=="pmadd"){pmAdd()}
 else if(d.pmconv){const t=(S.pm||[]).find(x=>x.id==d.pmconv);if(t)taskForm(null,"",{desc:t.desc,due:t.due,done:()=>{t.status="annullata";t.note=((t.note||"")+" [trasformato in sotto-task "+TODAY+"]").trim()}})}
 else if(d.pmdel){const t=(S.pm||[]).find(x=>x.id==d.pmdel);if(t){if(b.dataset.c){t.status="annullata";save();draw();toast("Promemoria tolto.")}else{b.dataset.c=1;b.textContent="Conferma"}}}
@@ -35,12 +36,13 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.1";
+const APP_VER="2.2";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
 try{sessionStorage.setItem(k,n+1)}catch(e){}location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash)}).catch(()=>{})}catch(e){}}
 checkVer();
+document.addEventListener("change",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("capin"))capSave(e.target)});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"){checkVer();if(ME){remote();touchAcc()}}});
 async function enter(session){if(!session){showLogin();return}
 try{await load()}catch(e){showLogin("Errore di collegamento al database: "+(e.message||e),1);return}
@@ -48,7 +50,7 @@ const em=(session.user.email||"").toLowerCase();ME=S.people.find(p=>(p.email||""
 if(!ME){await sb.auth.signOut();showLogin("L'account "+em+" non è abilitato. Chiedi all'amministratore di inserire la tua email nella scheda Persone.",1);return}
 const md=(session.user.user_metadata)||{};if(!md.pw_set){showLogin("Primo accesso: per sicurezza scegli ora la tua password personale.",0,"newpw");return}
 V.me=ME.name;V.tab="andamento";V.tp="";$("login").hidden=true;touchAcc(true);
-$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.is_admin?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;
+$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":ME.is_admin?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;
 $("chpw").onclick=()=>showLogin("Cambia la tua password.",1,"newpw");
 $("out").onclick=async()=>{await busy;if(chan)sb.removeChannel(chan);chan=null;ME=null;await sb.auth.signOut();showLogin("Sei uscito.")};
 if(!chan)chan=sb.channel("kaizen").on("postgres_changes",{event:"*",schema:"public"},remote).subscribe();
