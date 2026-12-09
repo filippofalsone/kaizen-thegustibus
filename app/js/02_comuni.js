@@ -30,6 +30,11 @@ const fmtMin=m=>{m=Math.round(+m||0);return m>=60?(Math.floor(m/60)+" h"+(m%60?"
 const SCALA_MIN=[1,5,10,15,30,45,60,90,120],PUNTI=[1,2,3,5,8,13],CAP_DEF=15;
 /* capacità in ore della persona per il ciclo che si chiude con la retro r: valore del ciclo, altrimenti l'ultimo fissato prima, altrimenti 15 */
 function capOf(p,r){const a=(S.cap||[]).filter(c=>c.persona==p&&c.retro<=r).sort((x,y)=>y.retro.localeCompare(x.retro));return a.length?+a[0].ore:CAP_DEF}
+/* Matrice RACI: referente (lettera A) di una categoria, per nome */
+function catDi(nome){return(S.cat||[]).find(c=>c.nome==nome)}
+function refOf(nome){const c=catDi(nome);if(!c)return"";const r=(S.raci||[]).find(x=>x.categoria==c.id&&x.lettera=="A");return r?r.persona:""}
+function catSelect(val,req){const cs=(S.cat||[]).filter(c=>c.attiva||c.nome==val);const aree=[...new Set(cs.map(c=>c.area))];const old=val&&!catDi(val);
+return`<select id="fcat"${req?" required":""}><option value="">— scegli l'attività della Matrice RACI —</option>${old?`<option value="${esc(val)}" selected>${esc(val)} (categoria precedente)</option>`:""}${aree.map(a=>`<optgroup label="${esc(a)}">${cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<option value="${esc(c.nome)}"${c.nome==val?" selected":""}>${esc(c.nome)}${r?" — "+esc(r):""}</option>`}).join("")}</optgroup>`).join("")}</select><p class="note" id="fcatref" style="margin:4px 0 0">${refOf(val)?"Referente: <b>"+esc(refOf(val))+"</b>":""}</p>`}
 function scelta(id,arr,val,ph,alt){const L=arr.slice();if(val&&!L.includes(val))L.unshift(val);
 return `<select id="${id}S" data-alt="${id}"><option value="">—</option>${L.map(v=>`<option value="${esc(v)}"${v==val?" selected":""}>${esc(v)}</option>`).join("")}<option value="__alt">➕ ${esc(alt)}</option></select><input id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" hidden style="margin-top:6px">`}
 document.addEventListener("change",e=>{const sel=e.target;if(!sel.dataset||!sel.dataset.alt)return;const inp=document.getElementById(sel.dataset.alt);if(!inp)return;if(sel.value=="__alt"){inp.hidden=false;inp.value="";inp.focus()}else{inp.hidden=true;inp.value=sel.value}});

@@ -15,6 +15,7 @@ else if(b.id=="nvok"){try{localStorage.setItem(SEENK(),new Date().toISOString())
 else if(b.id=="bkgo"){backup(b)}
 else if(b.id=="sqx"){V.sq="";draw();$("sq").focus()}
 else if(b.id=="qx"){V.q="";if(V.sta=="tutte")V.sta="aperta";draw();$("q").focus()}
+else if(b.id=="rnGo"){raciAdd()}
 else if(b.id=="rlgo"){relDownload(V.rc,$("rlw").value)}
 else if(b.id=="xpgo"){const v=$("xp").value;xpDownload(V.rc,v=="__me"?ME.name:v)}
 else if(d.edit)taskForm(S.tasks.find(x=>x.id==d.edit));else if(d.sedit)storyForm(st(d.sedit));else if(d.newfor)taskForm(null,d.newfor);
@@ -36,13 +37,13 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.2";
+const APP_VER="2.3";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
 try{sessionStorage.setItem(k,n+1)}catch(e){}location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash)}).catch(()=>{})}catch(e){}}
 checkVer();
-document.addEventListener("change",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("capin"))capSave(e.target)});
+document.addEventListener("change",e=>{const el=e.target;if(!el||!el.classList)return;if(el.classList.contains("capin"))capSave(el);else if(el.classList.contains("raciR")||el.classList.contains("raciA")||el.classList.contains("raciN"))raciSave(el);else if(el.id=="rnA"){$("rnAn").hidden=el.value!="__new"}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"){checkVer();if(ME){remote();touchAcc()}}});
 async function enter(session){if(!session){showLogin();return}
 try{await load()}catch(e){showLogin("Errore di collegamento al database: "+(e.message||e),1);return}
