@@ -3,7 +3,7 @@ function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!ME.is_admin;$
 const add=()=>({plan:()=>taskForm(),storie:()=>storyForm(),gantt:()=>storyForm(),retro:retroForm,persone:()=>personForm()})[V.tab]();
 $("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(ME&&ME.is_admin)){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-edit],[data-tog],[data-sedit]");if(!b)return;const d=b.dataset;
-if(d.t){V.tab=d.t;draw()}else if(d.amb){V.amb=d.amb;draw()}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
+if(d.t){if(V.drill)drillEnd(false);V.tab=d.t;draw()}else if(d.dr){drillGo(d.dr)}else if(b.id=="drback"){drillEnd(true)}else if(d.amb){V.amb=d.amb;draw()}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
 else if(d.pub){const[k,id]=[d.pub.slice(0,1),d.pub.slice(2)];const x=(k=="s"?S.stories:S.tasks).find(y=>y.id==id);if(x&&canPub(x)){const nome=k=="s"?id+" – "+x.title:x.desc;if(confirm(`Pubblicare "${nome}"?\nDa adesso la vedranno il responsabile e le persone coinvolte${k=="s"?", con tutti i suoi sotto-task":""}.`)){x.bozza=false;x.pubblica_dal=TODAY;save();draw();toast("Pubblicato: "+nome)}}}
 else if(d.done){const t=S.tasks.find(x=>x.id==d.done);if(t.status=="fatta"){t.status="aperta";t.done="";save();draw()}else if(t.status=="aperta"){minDlg(t,()=>{t.status="fatta";t.done=TODAY})}}
 
@@ -16,12 +16,13 @@ else if(b.id=="bkgo"){backup(b)}
 else if(b.id=="sqx"){V.sq="";draw();$("sq").focus()}
 else if(b.id=="qx"){V.q="";if(V.sta=="tutte")V.sta="aperta";draw();$("q").focus()}
 else if(b.id=="rnGo"){raciAdd()}
+else if(d.rst){const[st,day]=[d.rst.split(":")[0],d.rst.slice(d.rst.indexOf(":")+1)];(async()=>{try{const r=await sb.from("retros").update({stato:st}).eq("day",day);if(r&&r.error)throw r.error;(S.rst=S.rst||{})[day]=st;draw();toast(st=="chiusa"?`Retrospettiva del ${itY(day)} chiusa: ora è in corso il ciclo successivo.`:`Retrospettiva del ${itY(day)} riaperta fino a fine giornata.`)}catch(e){toast("Non salvato: "+(e.message||e))}})()}
 else if(b.id=="rlgo"){relDownload(V.rc,$("rlw").value)}
 else if(b.id=="xpgo"){const v=$("xp").value;xpDownload(V.rc,v=="__me"?ME.name:v)}
 else if(d.edit)taskForm(S.tasks.find(x=>x.id==d.edit));else if(d.sedit)storyForm(st(d.sedit));else if(d.newfor)taskForm(null,d.newfor);
 else if(d.tog){V.open[d.tog]=!V.open[d.tog];draw()}else if(d.pedit!=null)personForm(+d.pedit);else if(d.rdel){S.retros=S.retros.filter(r=>r!=d.rdel);save();draw()}
 else if(d.pk){b.classList.toggle("on")}});
-document.addEventListener("change",e=>{if(e.target.id=="per"){V.per=e.target.value;draw()}if(e.target.id=="gEnd"){V.gEnd=e.target.value;draw()}if(e.target.id=="rc"){V.rc=e.target.value;draw()}if(e.target.id=="ord"){V.ord=e.target.value;draw()}if(e.target.id=="tc"){V.tc=e.target.value;draw()}if(e.target.id=="tpf"){V.tp=e.target.value;draw()}if(e.target.id=="sbyc"){V.sOrd=e.target.checked?"rec":"code";draw()}if(e.target.id=="byc"){V.ord=e.target.checked?"rec":"asc";draw()}if(e.target.id=="xp"){V.xp=e.target.value}});
+document.addEventListener("change",e=>{if(e.target.id=="per"){V.per=e.target.value;draw()}if(e.target.id=="mgf"){V.mg=e.target.value;if(V.mg){V.per="all";V.sta="fatta";V.q=""}draw()}if(e.target.id=="gEnd"){V.gEnd=e.target.value;draw()}if(e.target.id=="rc"){V.rc=e.target.value;draw()}if(e.target.id=="ord"){V.ord=e.target.value;draw()}if(e.target.id=="tc"){V.tc=e.target.value;draw()}if(e.target.id=="tpf"){V.tp=e.target.value;draw()}if(e.target.id=="sbyc"){V.sOrd=e.target.checked?"rec":"code";draw()}if(e.target.id=="byc"){V.ord=e.target.checked?"rec":"asc";draw()}if(e.target.id=="xp"){V.xp=e.target.value}});
 /* ---------- Accesso ---------- */
 const LB=()=>$("lbody");
 function showLogin(msg,err,mode){$("login").hidden=false;mode=mode||"in";
@@ -37,13 +38,20 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.3.1";
+const APP_VER="2.4";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
 try{sessionStorage.setItem(k,n+1)}catch(e){}location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash)}).catch(()=>{})}catch(e){}}
 checkVer();
 document.addEventListener("change",e=>{const el=e.target;if(!el||!el.classList)return;if(el.classList.contains("capin"))capSave(el);else if(el.classList.contains("raciR")||el.classList.contains("raciA")||el.classList.contains("raciN"))raciSave(el);else if(el.id=="rnA"){$("rnAn").hidden=el.value!="__new"}});
+/* alle 17:30 del giorno della retrospettiva l'app passa da sola al ciclo successivo */
+let LASTNR=null;setInterval(()=>{try{if(!ME)return;const n=nextR();if(LASTNR!==null&&n!==LASTNR&&!($("dlg")&&$("dlg").open))draw();LASTNR=n}catch(e){}},60000);
+/* Cruscotto → elenco filtrato → indietro (pulsante o tasto indietro del telefono/browser) */
+function drillGo(k){if(k=="stat"){V.statOpen=true;draw();const h=$("trendh");if(h)h.scrollIntoView({behavior:"smooth",block:"start"});return}const o=(window.DRILL||{})[k];if(!o)return;
+V.back={amb:V.amb,per:V.per,sta:V.sta,tp:V.tp,q:V.q,mg:V.mg,y:window.scrollY};Object.assign(V,{amb:o.amb,per:o.per,sta:o.sta,tp:o.tp,mg:o.mg||"",q:""});V.drill=o.lab;V.tab="plan";try{history.pushState({kzDrill:1},"")}catch(e){}draw();window.scrollTo(0,0)}
+function drillEnd(toDash){if(!V.drill)return;const b=V.back||{};Object.assign(V,{amb:b.amb||"mie",per:b.per||"next",sta:b.sta||"aperta",tp:b.tp||"",q:b.q||"",mg:b.mg||""});V.drill=null;if(toDash){V.tab="andamento";if(history.state&&history.state.kzDrill){try{history.back()}catch(e){}}draw();setTimeout(()=>window.scrollTo(0,b.y||0),0)}}
+window.addEventListener("popstate",()=>{if(V.drill){drillEnd(false);V.tab="andamento";draw()}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"){checkVer();if(ME){remote();touchAcc()}}});
 async function enter(session){if(!session){showLogin();return}
 try{await load()}catch(e){showLogin("Errore di collegamento al database: "+(e.message||e),1);return}

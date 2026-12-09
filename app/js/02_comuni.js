@@ -4,8 +4,12 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const it=x=>x?x.slice(8,10)+"/"+x.slice(5,7):"";
 const itY=x=>x?it(x)+"/"+x.slice(2,4):"";
 const R=()=>S.retros.slice().sort();
-const nextR=()=>R().find(r=>r>=TODAY)||"";
-const lastR=()=>R().filter(r=>r<TODAY).pop()||"";
+/* Una retrospettiva è chiusa: se è passata; oppure oggi dalle 17:30 (CHIUSURA), o prima se un amministratore l'ha chiusa; "aperta" la tiene aperta fino a fine giornata */
+const CHIUSURA="17:30";
+const oraRoma=()=>{try{return new Date().toLocaleTimeString("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hour12:false})}catch(e){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}};
+function closedR(r){if(r<TODAY)return true;if(r>TODAY)return false;const st=(S.rst||{})[r]||"auto";if(st=="chiusa")return true;if(st=="aperta")return false;return oraRoma()>=CHIUSURA}
+const nextR=()=>R().find(r=>r>=TODAY&&!closedR(r))||"";
+const lastR=()=>R().filter(r=>r<=TODAY&&closedR(r)).pop()||"";
 const cyc=d=>R().find(r=>r>=d)||"oltre";
 const st=id=>S.stories.find(s=>s.id==id);
 const active=()=>S.people.filter(p=>p.active).map(p=>p.name);
@@ -17,7 +21,9 @@ const $=id=>document.getElementById(id);
 function tabs(){$("tabs").innerHTML=[["andamento","Andamento"+(()=>{const n=novita().length;return n?` <span class="nvb">${n}</span>`:""})()],["plan","Kaizen Plan"],["storie","Storie"],["gantt","Gantt"],["retro","Retrospettive"],["persone","Persone"]].map(t=>`<button type="button" class="tab${V.tab==t[0]?" on":""}" data-t="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join("");
 $("me").innerHTML=active().map(n=>`<option${n==V.me?" selected":""}>${esc(n)}</option>`).join("");if(!active().includes(V.me)){V.me=active()[0]||""}
 const adm=!!(ME&&ME.is_admin),lab=document.querySelector(".who span");if(!adm&&ME){V.me=ME.name;$("me").innerHTML=`<option selected>${esc(ME.name)}</option>`}$("me").disabled=!adm;$("me").title=adm?"Solo per gli amministratori: vedi l'app come un'altra persona":"";if(lab)lab.textContent=adm?"Stai guardando come":"Utente"}
-const inAmb=t=>V.amb=="tutte"||(V.amb=="mie"?t.owner==V.me:(t.owner!=V.me&&t.members.includes(V.me))||(t.owner==V.me&&t.members.length>0));
+const isAdm=()=>!!(ME&&(ME.is_admin||ME.super_user));
+const inMg=t=>!V.mg||(t.migliorabile=="SI"&&t.status!="annullata"&&(V.mg=="team"&&isAdm()||t.owner==V.me));
+const inAmb=t=>V.mg?true:V.amb=="tutte"||(V.amb=="mie"?t.owner==V.me:(t.owner!=V.me&&t.members.includes(V.me))||(t.owner==V.me&&t.members.length>0));
 const inPer=t=>{if(V.per=="all")return true;if(V.per.startsWith("upto:")){const D=V.per.slice(5);if(t.status=="fatta")return t.done>=lastR();return !!t.due&&t.due<=D}if(V.per=="next"){if(t.status=="fatta")return t.done>=lastR();return t.due<=nextR()}return cyc(t.due)==V.per};
 const inSta=(t,s)=>s=="tutte"||(s=="scadute"?t.status=="aperta"&&t.due<TODAY:t.status==s);
 function seg(name,opts){return `<div class="seg">${opts.map(o=>`<button type="button" data-${name}="${o[0]}" class="${V[name]==o[0]?"on":""}">${o[1]}</button>`).join("")}</div>`}

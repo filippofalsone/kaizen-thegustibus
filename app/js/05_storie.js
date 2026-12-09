@@ -15,7 +15,7 @@ $("sub").textContent=SQ?`Ricerca "${SQ}": ${list.length==1?"1 storia trovata":li
 const DN=x=>Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10))/864e5;
 const sEnd=s=>{const ds=S.tasks.filter(t=>t.story==s.id&&t.status!="annullata").map(t=>t.due).sort();return s.due||ds[ds.length-1]||""};
 const phase=s=>s.phase=="Da fare"?"valut":(s.start>=lastR()?"avvio":"corso");
-function gantt(){const fut=R().filter(r=>r>=TODAY);const nr=nextR();if(!V.gEnd||!fut.includes(V.gEnd))V.gEnd=nr;const vs=lastR()||TODAY,ve=V.gEnd||TODAY;const span=Math.max(1,DN(ve)-DN(vs));const pos=x=>Math.min(100,Math.max(0,(DN(x)-DN(vs))/span*100));
+function gantt(){const fut=R().filter(r=>!closedR(r));const nr=nextR();if(!V.gEnd||!fut.includes(V.gEnd))V.gEnd=nr;const vs=lastR()||TODAY,ve=V.gEnd||TODAY;const span=Math.max(1,DN(ve)-DN(vs));const pos=x=>Math.min(100,Math.max(0,(DN(x)-DN(vs))/span*100));
 $("flt").innerHTML=seg("gPh",[["tutte","Tutte"],["avvio","In avvio"],["corso","In corso"],["valut","Da fare"]])+seg("gWho",[["tutte","Tutto il team"],["mie","Assegnate a me"]])+`<select id="gEnd" aria-label="Fino a">${fut.map(r=>`<option value="${r}"${r==ve?" selected":""}>Fino alla retro del ${itY(r)}${r==nr?" (prossima)":""}</option>`).join("")}</select>`;
 const all=S.stories.filter(s=>s.status=="attiva"&&s.phase!="Chiusa");
 const list=all.filter(s=>{const e=sEnd(s)||ve;const ts=S.tasks.filter(t=>t.story==s.id&&t.status!="annullata");const closed=ts.length&&ts.every(t=>t.status=="fatta");return !closed&&s.start<=ve&&e>=vs&&(V.gPh=="tutte"||phase(s)==V.gPh)&&(V.gWho=="tutte"||s.owner==V.me||s.members.includes(V.me))}).sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:a.id<b.id?-1:1);

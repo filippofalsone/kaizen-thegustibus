@@ -14,7 +14,7 @@ async function fetchAll(tb){let out=[];for(let f=0;;f+=1000){let q=sb.from(tb).s
 let STMAX=0;async function getCap(){try{const r=await sb.from("capacita").select("*");return r&&!r.error&&r.data?r.data.map(c=>({persona:c.persona,retro:String(c.retro).slice(0,10),ore:+c.ore})):[]}catch(e){return[]}}
 async function getRaci(){try{const[c,r]=await Promise.all([sb.from("categorie").select("*"),sb.from("raci").select("*")]);return{cat:c&&!c.error&&c.data?c.data.sort((a,b)=>a.ordine-b.ordine):[],raci:r&&!r.error&&r.data?r.data:[]}}catch(e){return{cat:[],raci:[]}}}
 async function load(){const capP=getCap(),raciP=getRaci();const res=await Promise.all(TBL.map(fetchAll));try{const m=await sb.rpc("max_story_num");if(m&&!m.error&&m.data!=null)STMAX=+m.data||0}catch(e){}const N={};TBL.forEach((tb,i)=>{N[tb]=res[i].map(r=>fromRow(tb,r));SNAP[tb]={};N[tb].forEach(o=>{const r=toRow(tb,o);SNAP[tb][r[KF[tb]]]=J(r)})});
-N.pm=N.tasks.filter(t=>t.tipo=="Promemoria");N.tasks=N.tasks.filter(t=>t.tipo!="Promemoria");impTs=null;simpTs=null;N.people.sort((a,b)=>a.name.localeCompare(b.name,"it"));N.cap=await capP;Object.assign(N,await raciP);S=N;
+N.pm=N.tasks.filter(t=>t.tipo=="Promemoria");N.tasks=N.tasks.filter(t=>t.tipo!="Promemoria");impTs=null;simpTs=null;N.people.sort((a,b)=>a.name.localeCompare(b.name,"it"));N.cap=await capP;Object.assign(N,await raciP);N.rst=Object.fromEntries((res[3]||[]).map(r=>[r.day,r.stato||"auto"]));S=N;
 S.stories.forEach(s=>{if(!s.start){const ds=S.tasks.filter(t=>t.story==s.id).map(t=>t.due).filter(Boolean).sort();s.start=ds[0]||TODAY}if(!s.phase)s.phase="In corso"});
 if(ME)ME=S.people.find(p=>p.name==ME.name)||ME}
 let busy=Promise.resolve();

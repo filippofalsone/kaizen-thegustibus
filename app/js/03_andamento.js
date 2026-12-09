@@ -8,7 +8,7 @@ const pct=k=>P.tot?P[k].min/P.tot*100:null;
 const rowsT=TP.filter(k=>P[k].n||avgMin(k)).map(k=>{const mp=pct(k),ap=avgPct(k);const mx=Math.max(mp||0,ap||0,1);const diff=mp==null||ap==null?null:mp-ap;
 return`<tr><td>${k}</td><td class="n">${P[k].n}</td><td class="n">${fmtMin(P[k].min)}</td><td><div class="br"><span>Tu</span><i class="${k=="Imprevisto"&&diff>5?"ko":""}" style="width:${Math.round((mp||0)/mx*100)}%"></i><em>${mp==null?"—":Math.round(mp)+"%"}</em></div><div class="br"><span>Media</span><i class="avg" style="width:${Math.round((ap||0)/mx*100)}%"></i><em>${ap==null?"—":Math.round(ap)+"%"}</em></div></td><td class="n">${avgMin(k)==null?"—":fmtMin(avgMin(k))}</td></tr>`}).join("");
 const imp=done(me).filter(isImp).sort((a,b)=>(+b.minuti||0)-(+a.minuti||0));const impTot=imp.reduce((a,t)=>a+(+t.minuti||0),0);const impAvg=avgMin("Imprevisto");const senzaMin=imp.filter(t=>t.minuti==null||t.minuti==="").length;
-return`<h2 class="rh2">Il tuo tempo per tipo di attività</h2><div class="filters" style="padding:0 0 10px;border:0"><select id="tc" aria-label="Periodo"><option value="cur"${V.tc!="last"?" selected":""}>Ciclo in corso (fino al ${itY(nr)})</option><option value="last"${V.tc=="last"?" selected":""}>Ultimo ciclo chiuso (retro del ${itY(lr)})</option></select></div>${capBar(me,r)}
+return`<h2 class="rh2">Il tuo tempo per tipo di attività</h2><div class="filters" style="padding:0 0 10px;border:0"><select id="tc" aria-label="Periodo"><option value="cur"${V.tc!="last"?" selected":""}>Ciclo in corso (fino al ${itY(nr)})</option><option value="last"${V.tc=="last"?" selected":""}>Ultimo ciclo chiuso (retro del ${itY(lr)})</option></select></div>
 ${P.n?`<div class="scroll"><table class="tptab"><thead><tr><th>Tipo</th><th style="text-align:right">Attività</th><th style="text-align:right">Tuo tempo</th><th style="width:40%">Quota del tuo tempo / quota media</th><th style="text-align:right">Tempo medio squadra</th></tr></thead><tbody>${rowsT}</tbody></table></div>
 <p class="note" style="margin-top:4px">Le percentuali confrontano come è diviso il tempo registrato, non quanto si lavora: la tua quota per tipo contro la quota media dei colleghi. Imprevisti = tipo "Imprevisto" o attività senza storia.${P.tot?"":" Non hai ancora registrato minuti in questo periodo."}</p>`:`<p class="note">Nessuna attività chiusa in questo periodo.</p>`}
 <h2 class="rh2">I tuoi imprevisti · totale ${fmtMin(impTot)}</h2>
@@ -48,22 +48,42 @@ const pmBox=`<div class="pmbox"><div class="pmh"><b>I miei promemoria</b><span c
 ${me==(ME&&ME.name)?`<div class="pmadd"><input id="pmT" placeholder="Scrivi un promemoria e premi Invio" autocomplete="off"><input id="pmD" type="date" aria-label="Entro (facoltativo)" title="Entro (facoltativo)"><button type="button" class="btn p" id="pmadd">Aggiungi</button></div>`:""}
 ${myPm.length?myPm.map(t=>{const od=t.due&&t.due<TODAY;return `<div class="pmrow${od?" od":""}"><div class="pmt">${esc(t.desc)}<small class="${od?"late-t":"off"}">${t.due?(od?" · scaduto il "+it(t.due):" · entro "+it(t.due)):""}</small><small class="off">${pmAge(t)>=14?' · <b class="late-t">da decidere</b>':""}</small></div><button type="button" class="btn p sm" data-pmconv="${t.id}">Trasforma in sotto-task</button><button type="button" class="edit" data-pmdel="${t.id}" title="Togli il promemoria (scritto per errore)">Togli</button></div>`}).join(""):'<p class="off" style="margin:6px 0 0">Nessun promemoria.</p>'}</div>`;
 const nv=me==(ME&&ME.name)?novita():[];const nvBox=nv.length?`<div class="nvbox"><div class="pmh"><b>🔔 Novità per te (${nv.length})</b><span class="off">Storie e sotto-task tuoi assegnati o modificati da altri dall'ultima volta che hai segnato "Ho visto".</span></div>${nv.slice(0,15).map(n=>`<div class="nvrow" ${n.k=="s"?`data-sedit="${esc(n.id)}"`:`data-edit="${esc(n.id)}"`}><span>${n.txt}</span><small class="off">${new Date(n.when).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small></div>`).join("")}${nv.length>15?`<p class="off" style="margin:6px 0 0">…e altre ${nv.length-15}.</p>`:""}<div class="xprow" style="margin-top:8px"><button type="button" class="btn sm" id="nvok">✓ Ho visto</button></div></div>`:"";
-$("body").innerHTML=`<div class="dash">${nvBox}${pmBox}
+/* ---- Cruscotto: numeri cliccabili che aprono il Kaizen Plan già filtrato ---- */
+const DR={dafare:{lab:"Da fare entro il "+itY(nr),amb:"mie",per:"next",sta:"aperta",tp:""},scadute:{lab:"Scadute ancora aperte",amb:"mie",per:"all",sta:"scadute",tp:""},chiuse:{lab:"Chiuse nel ciclo in corso",amb:"mie",per:"next",sta:"fatta",tp:""}};
+["Pianificata","Ordinaria","Straordinaria","Imprevisto","In valutazione"].forEach(tp=>{DR["tp:"+tp]={lab:(tp=="Imprevisto"?"Imprevisti":tp=="In valutazione"?"In valutazione":"Attività "+tp.toLowerCase().replace(/a$/,"e"))+" del ciclo in corso",amb:"mie",per:"next",sta:"tutte",tp}});
+if(lr)DR["mg:mie:"+lr]={lab:"Migliorabili miei · ciclo della retro del "+itY(lr),amb:"mie",per:lr,sta:"tutte",tp:"",mg:"mie"};DR["mg:mie:next"]={lab:"Migliorabili miei · ciclo in corso",amb:"mie",per:"next",sta:"tutte",tp:"",mg:"mie"};DR["mg:mie:all"]={lab:"Migliorabili miei · tutto il periodo",amb:"mie",per:"all",sta:"tutte",tp:"",mg:"mie"};
+if(isAdm()){DR["mg:team:next"]={lab:"Migliorabili della squadra · ciclo in corso",amb:"tutte",per:"next",sta:"tutte",tp:"",mg:"team"};if(lr)DR["mg:team:"+lr]={lab:"Migliorabili della squadra · ciclo della retro del "+itY(lr),amb:"tutte",per:lr,sta:"tutte",tp:"",mg:"team"};DR["mg:team:all"]={lab:"Migliorabili della squadra · tutto il periodo",amb:"tutte",per:"all",sta:"tutte",tp:"",mg:"team"}}
+const cnt=o=>{const sv={amb:V.amb,per:V.per,me:V.me,mg:V.mg};V.amb=o.amb;V.per=o.per;V.mg=o.mg||"";try{return S.tasks.filter(t=>inMg(t)&&inAmb(t)&&inPer(t)&&inSta(t,o.sta)&&(!o.tp||(o.tp=="Imprevisto"?t.tipo=="Imprevisto"||!t.story:t.tipo==o.tp&&!!t.story))).length}finally{Object.assign(V,sv)}};
+window.DRILL=DR;
+const tile=(k,big,lab,cls)=>`<button type="button" class="kpi kbtn${cls?" "+cls:""}" data-dr="${esc(k)}" title="Apri l'elenco"><b>${big}</b><span>${lab}</span><i class="go" aria-hidden="true">›</i></button>`;
+const tps=["Pianificata","Ordinaria","Straordinaria","Imprevisto","In valutazione"].map(tp=>[tp,cnt(DR["tp:"+tp])]).filter(x=>x[1]);
+const mgCell=k=>{const o=DR[k];if(!o)return"<td class=\"n\">—</td>";const n=cnt(o);return`<td class="n"><button type="button" class="mgn${n?"":" z"}" data-dr="${esc(k)}" title="Apri l'elenco">${n} ›</button></td>`};
+const mgSec=`<h2 class="rh2" id="mgh">Attività migliorabili</h2><div class="scroll"><table class="mgtab"><thead><tr><th></th><th style="text-align:right">Ciclo in corso</th><th style="text-align:right">Ultimo ciclo${lr?" ("+it(lr)+")":""}</th><th style="text-align:right">Tutto il periodo</th></tr></thead><tbody><tr><td>Le mie</td>${mgCell("mg:mie:next")}${mgCell("mg:mie:"+lr)}${mgCell("mg:mie:all")}</tr>${isAdm()?`<tr><td>Tutta la squadra</td>${mgCell("mg:team:next")}${mgCell("mg:team:"+lr)}${mgCell("mg:team:all")}</tr>`:""}</tbody></table></div><p class="note" style="margin-top:4px">Attività chiuse e segnate come migliorabili al momento della chiusura. Tocca un numero per vedere l'elenco.</p>`;
+const nScad=cnt(DR.scadute),nFare=cnt(DR.dafare),nChiuse=cnt(DR.chiuse);
+$("body").innerHTML=`<div class="dash">${nvBox}
+<div class="kpis kpi4">
+${tile("dafare",nFare,"da fare entro il "+itY(nr))}
+${tile("scadute",nScad,"scadute ancora aperte"+(avgSc!=null?" · media "+fmt(avgSc):""),nScad?"bad":"")}
+${tile("chiuse",nChiuse,"chiuse nel ciclo · media "+fmt(avgFC)+(team.includes(me)?" · "+rank(p=>stat(p,nr).fatte):""))}
+<button type="button" class="kpi kbtn" data-dr="stat" title="Apri le statistiche"><b>${proj!=null?proj:"—"}</b><span>stima a fine ciclo${prev!=null?" · ciclo prima "+prev:""}</span><i class="go" aria-hidden="true">›</i></button>
+</div>
+${capBar(me,nr)}
+${tps.length?`<div class="tpchips"><span class="off">Nel ciclo in corso, per tipo:</span>${tps.map(([tp,n])=>`<button type="button" class="chip" data-dr="tp:${esc(tp)}">${esc(tp=="Imprevisto"?"Imprevisti":tp)} <b>${n}</b></button>`).join("")}</div>`:""}
 ${msgs.length?`<div class="pep">${msgs.map(m=>`<p>${m}</p>`).join("")}</div>`:""}
-<div class="kpis">
-<div class="kpi"><b>${meC.fatte}</b><span>attività chiuse nel ciclo in corso · media ${fmt(avgFC)}${team.includes(me)?" · "+rank(p=>stat(p,nr).fatte):""}</span></div>
-<div class="kpi"><b>${meN.daFare}</b><span>da fare entro il ${itY(nr)}</span></div>
-<div class="kpi${meN.scadute?" bad":""}"><b>${meN.scadute}</b><span>scadute ancora aperte · media ${fmt(avgSc)}</span></div>
-<div class="kpi"><b>${fmtMin(meC.min)}</b><span>tempo registrato nel ciclo</span></div></div>
+${pmBox}
+<details class="stat" id="statd"${V.statOpen?" open":""}><summary><b>Statistiche</b> <span class="off">tu e la squadra, ultimo ciclo, tempo per tipo, andamento nei cicli</span></summary>
 <h2 class="rh2">Tu e la squadra · ciclo in corso</h2>
 ${row("Attività chiuse",meC.fatte,avgFC,"n","high")}
 ${row("Puntualità",meC.puntuali,avg(p=>stat(p,nr).puntuali),"%","high","chiuse entro la scadenza")}
 ${row("Scadute aperte oggi",meN.scadute,avgSc,"n","low")}
 ${row("Minuti registrati",meC.conMin,avg(p=>stat(p,nr).conMin),"%","high","attività chiuse con i minuti indicati")}
+${mgSec}
 <h2 class="rh2">Ultimo ciclo chiuso · retro del ${itY(lr)}</h2>
 ${row("Attività chiuse",meL.fatte,avgFL,"n","high")}
 ${row("Previste nel ciclo e chiuse",meL.dovute?Math.round(meL.chiuseDovute/meL.dovute*100):null,avg(p=>{const x=stat(p,lr);return x.dovute?Math.round(x.chiuseDovute/x.dovute*100):null}),"%","high","delle attività che scadevano in quel ciclo")}
 ${row("Puntualità",meL.puntuali,avg(p=>stat(p,lr).puntuali),"%","high","chiuse entro la scadenza")}
-${tipoSec(me,team,stat,nr,lr)}<h2 class="rh2">Attività chiuse negli ultimi cicli</h2>${svg}
+${tipoSec(me,team,stat,nr,lr)}<h2 class="rh2" id="trendh">Attività chiuse negli ultimi cicli</h2>${svg}
 <p class="note">Contano le attività di cui sei responsabile (annullate escluse). La media è calcolata sulle ${team.length} persone attive che hanno attività assegnate. Le altre persone non sono nominate: vedi solo la tua posizione.</p>
-</div>`}
+</details>
+</div>`;
+const sd=$("statd");if(sd)sd.addEventListener("toggle",()=>{V.statOpen=sd.open})}
