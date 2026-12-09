@@ -26,3 +26,25 @@ return `<div class="gr"><div class="gl"><b>${esc(s.id)} ${esc(s.title)}</b><span
 $("body").innerHTML=`<div class="gw"><div class="gh"><div class="gl" style="align-self:end;padding-bottom:6px"><span>Dal ${itY(vs)} al ${itY(ve)}</span></div><div></div></div>${rows||'<div class="empty">Nessuna storia in questo periodo.</div>'}<div class="ov">${lines}</div></div>
 <div class="leg"><span><i style="background:#9fc1e6"></i>Barra: dall'inizio alla scadenza della storia, la parte scura è la quota fatta</span><span><i style="border:2px dashed var(--mut)"></i>Da fare</span><span><i style="width:8px;height:8px;border-radius:50%;background:var(--late)"></i>Sotto-task in ritardo</span><span>← → la storia continua fuori dal periodo</span></div>`;
 const cnt=k=>all.filter(s=>phase(s)==k).length;$("sub").textContent=cnt("avvio")+" in avvio · "+cnt("corso")+" in corso · "+cnt("valut")+" da fare · "+Math.max(0,DN(ve)-DN(TODAY))+" giorni alla retro del "+it(ve);$("add").textContent="+ Nuova storia"}
+
+/* ---- Bozze da pubblicare: elenco con spunte (amministratori e super utente) ---- */
+function bzList(){const ok=x=>isDraft(x)&&canPub(x)&&x.status!="annullata";
+const st=S.stories.filter(ok),tk=S.tasks.filter(ok);const inS=new Set(st.map(x=>x.id));
+return{st,tk,sub:id=>tk.filter(t=>t.story==id),soli:tk.filter(t=>!inS.has(t.story))}}
+function bzBox(){if(!ME||!(ME.is_admin||ME.super_user))return;const b=$("body");if(!b)return;const L=bzList();const n=L.st.length+L.tk.length;if(!n)return;
+const when=x=>x.pubblica_dal?` · <span class="off">si pubblica il ${it(x.pubblica_dal)}</span>`:"";
+const who=x=>ME.super_user&&x.creato_da?` · <span class="off">creata da ${esc(chiCrea(x))}</span>`:"";
+const row=(k,x,ind,par)=>`<label class="bzr${ind?" ind":""}"><input type="checkbox" data-bz="${k}:${esc(x.id)}"${par?` data-bzp="${esc(par)}"`:""}><span>${k=="s"?`<b>${esc(x.id)}</b> – ${esc(x.title)}`:esc(x.desc)+(x.story&&!par?` <span class="off">· ${esc(x.story)}</span>`:"")}${who(x)}${when(x)}</span></label>`;
+let h=L.st.map(s=>row("s",s,0)+L.sub(s.id).map(t=>row("t",t,1,s.id)).join("")).join("");
+if(L.soli.length)h+=`<div class="bzsec">Sotto-task in bozza di storie già pubblicate</div>`+L.soli.map(t=>row("t",t,0)).join("");
+b.insertAdjacentHTML("afterbegin",`<details class="bzbox"${V.bzOpen===false?"":" open"}><summary><b>📝 Bozze da pubblicare (${n})</b> <span class="off">${L.st.length==1?"1 storia":L.st.length+" storie"} · ${L.tk.length} sotto-task${ME.super_user?"":" · solo quelle create da te"}</span></summary>
+<div class="bzbar"><label class="bzr"><input type="checkbox" id="bzall"><span><b>Seleziona tutte</b></span></label><button type="button" class="btn p sm" id="bzgo" disabled>Pubblica le selezionate (0)</button></div>${h}</details>`);
+const box=b.querySelector(".bzbox");box.addEventListener("toggle",()=>{V.bzOpen=box.open});
+const cks=()=>[...box.querySelectorAll("[data-bz]")];
+const upd=()=>{const c=cks().filter(x=>x.checked).length;const g=box.querySelector("#bzgo");g.disabled=!c;g.textContent=`Pubblica le selezionate (${c})`;box.querySelector("#bzall").checked=c&&c==cks().length};
+box.querySelector("#bzall").addEventListener("change",e=>{cks().forEach(x=>x.checked=e.target.checked);upd()});
+box.addEventListener("change",e=>{const d=e.target.dataset;if(d&&d.bz&&d.bz.startsWith("s:")){const id=d.bz.slice(2);box.querySelectorAll(`[data-bzp="${CSS.escape(id)}"]`).forEach(x=>x.checked=e.target.checked)}if(d&&d.bz)upd()});
+box.querySelector("#bzgo").addEventListener("click",()=>{const sel=cks().filter(x=>x.checked).map(x=>[x.dataset.bz.slice(0,1),x.dataset.bz.slice(2)]);if(!sel.length)return;
+const ns=sel.filter(x=>x[0]=="s").length,nt=sel.length-ns;const lasciati=sel.filter(x=>x[0]=="s").reduce((a,[k,id])=>a+L.sub(id).filter(t=>!sel.some(y=>y[0]=="t"&&y[1]==t.id)).length,0);
+if(!confirm(`Pubblicare ${ns?ns+(ns==1?" storia":" storie"):""}${ns&&nt?" e ":""}${nt?nt+" sotto-task":""}?\nDa adesso li vedranno il responsabile e le persone coinvolte.${lasciati?`\n${lasciati} sotto-task in bozza di queste storie non sono spuntati e resteranno nascosti.`:""}`))return;
+let c=0;sel.forEach(([k,id])=>{const x=(k=="s"?S.stories:S.tasks).find(y=>y.id==id);if(x&&canPub(x)){x.bozza=false;x.pubblica_dal=TODAY;c++}});save();draw();toast(`Pubblicati ${c} elementi.`)})}

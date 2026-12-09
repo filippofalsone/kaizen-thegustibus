@@ -1,5 +1,5 @@
 /* Kaizen The Gustibus – Avvio, accesso, comandi e aggiornamento in tempo reale */
-function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!ME.is_admin;$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Persone"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();keepV()}
+function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!ME.is_admin;$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Persone"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();if(V.tab=="storie")bzBox();keepV()}
 const add=()=>({plan:()=>taskForm(),storie:()=>storyForm(),gantt:()=>storyForm(),retro:retroForm,persone:()=>personForm()})[V.tab]();
 $("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(ME&&ME.is_admin)){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-edit],[data-tog],[data-sedit]");if(!b)return;const d=b.dataset;
@@ -38,7 +38,7 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.4";
+const APP_VER="2.5";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
