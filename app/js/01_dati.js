@@ -5,7 +5,7 @@ const d0=new Date();const KEY="kaizen-db-v1";
 const CFG=window.KAIZEN_CONFIG||{};
 const sb=(window.supabase&&CFG.url&&CFG.anonKey&&!/INSERISCI/.test(CFG.url+CFG.anonKey))?window.supabase.createClient(CFG.url,CFG.anonKey):null;
 let S={people:[],stories:[],tasks:[],retros:[],pm:[]};let ME=null;
-const TBL=["people","stories","tasks","retros"],KF={people:"name",stories:"id",tasks:"id",retros:"day"},DT={stories:["due","start","pubblica_dal"],tasks:["due","done","pubblica_dal"]};
+const TBL=["people","stories","tasks","retros"],KF={people:"name",stories:"id",tasks:"id",retros:"day"},DT={stories:["due","start","pubblica_dal"],tasks:["due","done","pubblica_dal","riportata_da"]};
 let SNAP={people:{},stories:{},tasks:{},retros:{}};
 const J=r=>JSON.stringify(Object.keys(r).sort().reduce((a,k)=>(a[k]=r[k],a),{}));
 function toRow(tb,o){if(tb=="retros")return{day:o};const r=Object.assign({},o);if(tb=="tasks"){r.descr=r.desc;delete r.desc;if(!r.story)r.story=null}(DT[tb]||[]).forEach(k=>{if(!r[k])r[k]=null});["updated_at","updated_by","created_at"].forEach(k=>delete r[k]);if(tb=="people")r.email=(r.email||"").trim().toLowerCase()||null;return r}

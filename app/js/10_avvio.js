@@ -38,7 +38,7 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.5";
+const APP_VER="2.6";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
@@ -49,7 +49,7 @@ document.addEventListener("change",e=>{const el=e.target;if(!el||!el.classList)r
 let LASTNR=null;setInterval(()=>{try{if(!ME)return;const n=nextR();if(LASTNR!==null&&n!==LASTNR&&!($("dlg")&&$("dlg").open))draw();LASTNR=n}catch(e){}},60000);
 /* Cruscotto → elenco filtrato → indietro (pulsante o tasto indietro del telefono/browser) */
 function drillGo(k){if(k=="stat"){V.statOpen=true;draw();const h=$("trendh");if(h)h.scrollIntoView({behavior:"smooth",block:"start"});return}const o=(window.DRILL||{})[k];if(!o)return;
-V.back={amb:V.amb,per:V.per,sta:V.sta,tp:V.tp,q:V.q,mg:V.mg,y:window.scrollY};Object.assign(V,{amb:o.amb,per:o.per,sta:o.sta,tp:o.tp,mg:o.mg||"",q:""});V.drill=o.lab;V.tab="plan";try{history.pushState({kzDrill:1},"")}catch(e){}draw();window.scrollTo(0,0)}
+V.cs=false;V.back={amb:V.amb,per:V.per,sta:V.sta,tp:V.tp,q:V.q,mg:V.mg,y:window.scrollY};Object.assign(V,{amb:o.amb,per:o.per,sta:o.sta,tp:o.tp,mg:o.mg||"",q:""});V.drill=o.lab;V.tab="plan";try{history.pushState({kzDrill:1},"")}catch(e){}draw();window.scrollTo(0,0)}
 function drillEnd(toDash){if(!V.drill)return;const b=V.back||{};Object.assign(V,{amb:b.amb||"mie",per:b.per||"next",sta:b.sta||"aperta",tp:b.tp||"",q:b.q||"",mg:b.mg||""});V.drill=null;if(toDash){V.tab="andamento";if(history.state&&history.state.kzDrill){try{history.back()}catch(e){}}draw();setTimeout(()=>window.scrollTo(0,b.y||0),0)}}
 window.addEventListener("popstate",()=>{if(V.drill){drillEnd(false);V.tab="andamento";draw()}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState=="visible"){checkVer();if(ME){remote();touchAcc()}}});
