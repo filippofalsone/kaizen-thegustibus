@@ -89,15 +89,15 @@ if(!D.aperte.length)T("Tutte le attività previste nel ciclo sono state chiuse."
 H1("8. Le mie riflessioni");
 [["Cosa è andato bene"],["Cosa migliorare"],["Cosa mi serve dagli altri"]].forEach(([q])=>{H2(q);T("Scrivi qui…",{c:"A6A6A6",i:1});T("");});
 return o.join("")}
-function relDownload(r,who){if(!ME)return;if(!(ME.is_admin)&&who!=ME.name){toast("Solo gli amministratori possono scaricare la relazione di altre persone.");return}
+function relDownload(r,who){if(!ME)return;if(!(isAdm())&&who!=ME.name){toast("Solo gli amministratori possono scaricare la relazione di altre persone.");return}
 const D=relDati(r,who);if(!D.fatte.length&&!D.aperte.length&&!D.hoC.length&&!D.daC.length){toast("Nessuna attività di "+who+" in questo ciclo.");return}
 const blob=docx(relBody(D));const name=("Relazione_sprint_"+r+"_"+who).replace(/[^A-Za-z0-9_-]+/g,"_")+".docx";
 const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("Relazione scaricata: "+name)}
-function relBox(r){if(!ME)return"";const opts=ME.is_admin?active():[ME.name];
+function relBox(r){if(!ME)return"";const opts=isAdm()?active():[ME.name];
 return`<div class="xpbox"><b>Relazione dello sprint (Word)</b><span class="off">Prepara il documento Word con le attività del ciclo: in sintesi, per storia, imprevisti, tempo per tipo, collaborazione con i colleghi, migliorabili e ancora aperte. In fondo ci sono le tre domande da completare a mano.</span><div class="xprow"><select id="rlw" aria-label="Persona">${opts.map(n=>`<option value="${esc(n)}"${n==ME.name?" selected":""}>${n==ME.name?"La mia relazione ("+esc(n)+")":esc(n)}</option>`).join("")}</select><button type="button" class="btn p" id="rlgo">Scarica la relazione</button></div></div>`}
 
 /* ---------- Mappa degli incroci (solo amministratori) ---------- */
-function mappaBox(r){if(!(ME&&ME.is_admin))return"";const X=incroci(r);const R0=Object.keys(X.da).sort((a,b)=>X.da[b]-X.da[a]),C0=Object.keys(X.a).sort((a,b)=>X.a[b]-X.a[a]);
+function mappaBox(r){if(!(isAdm()))return"";const X=incroci(r);const R0=Object.keys(X.da).sort((a,b)=>X.da[b]-X.da[a]),C0=Object.keys(X.a).sort((a,b)=>X.a[b]-X.a[a]);
 const tot=Object.values(X.coppie).reduce((s,n)=>s+n,0);if(!tot)return`<h3 class="rh">Chi ha coinvolto chi</h3><p class="note">Nessun sotto-task condiviso in questo ciclo.</p>`;
 const mx=Math.max(...Object.values(X.coppie));const ab=n=>n.split(" ").map((w,i)=>i?w[0]+".":w).join(" ");
 const silenti=active().filter(n=>!X.da[n]&&X.a[n]);
@@ -116,7 +116,7 @@ return{n:d.length,conT:cm.length,min,ore:min/60,cap:capOf(p,r),topV:top?+top[0]:
 function capBar(p,r){if(!p||!r)return"";const T=tempiDi(p,r),pc=T.cap?Math.round(T.ore/T.cap*100):0;
 return`<div class="capbar"><div class="caprow"><b>Tempo registrato nel ciclo</b><span>${fmtMin(T.min)} su ${String(T.cap).replace(".",",")} h di capacità · ${pc}%</span></div><div class="bar"><i class="${pc>110?"ko":""}" style="width:${Math.min(100,pc)}%"></i></div>${T.n>T.conT?`<p class="note" style="margin:4px 0 0">${T.n-T.conT} attività fatte senza tempo.</p>`:""}</div>`}
 /* tabella per gli amministratori nelle Retrospettive */
-function tempiBox(r){if(!(ME&&ME.is_admin))return"";const rs=R(),nx=rs[rs.indexOf(r)+1]||"";
+function tempiBox(r){if(!(isAdm()))return"";const rs=R(),nx=rs[rs.indexOf(r)+1]||"";
 const rows=active().map(p=>[p,tempiDi(p,r)]).filter(([p,T])=>T.n);if(!rows.length)return"";
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
 return`<h3 class="rh">Tempi, punti e capacità <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3><p class="note" style="margin-top:0">Ore registrate rispetto alla capacità del ciclo, affidabilità dei tempi e minuti per punto di stima.${nx?" Nell'ultima colonna fissate la capacità del ciclo che si chiude il "+itY(nx)+".":""}</p>
@@ -127,25 +127,25 @@ async function capSave(inp){const p=inp.dataset.cap,r=inp.dataset.capr,v=Math.ro
 const row={persona:p,retro:r,ore:v,updated_by:ME&&ME.email||null};try{const res=await sb.from("capacita").upsert(row);if(res&&res.error)throw res.error;S.cap=(S.cap||[]).filter(c=>!(c.persona==p&&c.retro==r)).concat([{persona:p,retro:r,ore:v}]);toast(`Capacità di ${p} per il ciclo del ${itY(r)}: ${String(v).replace(".",",")} h`)}catch(e){toast("Capacità non salvata: "+(e.message||e))}}
 
 /* ---------- Matrice RACI: categorie e referenti (scheda Persone) ---------- */
-function raciBox(){const cs=S.cat||[];if(!cs.length&&!(ME&&ME.is_admin))return"";const adm=!!(ME&&ME.is_admin);const aree=[...new Set(cs.map(c=>c.area))];
+function raciBox(){const cs=S.cat||[];if(!cs.length&&!(isAdm()))return"";const adm=isAdm();const aree=[...new Set(cs.map(c=>c.area))];
 return`<h3 class="rh" id="raci">Matrice RACI: attività e referenti</h3><p class="note" style="margin-top:0">Le attività sono le categorie dei sotto-task. Il referente (A) viene aggiunto tra le persone coinvolte quando si sceglie l'attività.${adm?" Le modifiche si salvano subito.":" La modificano gli amministratori."}</p>
 <div class="scroll"><table class="raci"><thead><tr><th>Attività</th><th>Referente (A)</th>${adm?"<th>Attiva</th>":""}</tr></thead><tbody>
 ${aree.map(a=>`<tr class="sec"><td colspan="${adm?3:2}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr${c.attiva?"":' class="off"'}><td>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${adm?`<td><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"></td>`:""}</tr>`}).join("")).join("")}
 </tbody></table></div>
 ${adm?`<div class="xpbox"><b>Nuova attività</b><div class="xprow"><select id="rnA" aria-label="Area">${aree.map(a=>`<option>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="rnAn" placeholder="Nome della nuova area" hidden><input id="rnN" placeholder="Nome dell'attività"><select id="rnR" aria-label="Referente"><option value="">Referente…</option>${active().map(n=>`<option>${esc(n)}</option>`).join("")}</select><button type="button" class="btn p" id="rnGo">Aggiungi</button></div></div>`:""}`}
-async function raciSave(el){if(!(ME&&ME.is_admin))return;const id=el.dataset.cid,c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const by=ME.email||null;
+async function raciSave(el){if(!(isAdm()))return;const id=el.dataset.cid,c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const by=ME.email||null;
 try{if(el.classList.contains("raciR")){const v=el.value;let r=await sb.from("raci").delete().eq("categoria",id).eq("lettera","A");if(r&&r.error)throw r.error;if(v){r=await sb.from("raci").upsert({categoria:id,persona:v,lettera:"A"});if(r&&r.error)throw r.error}S.raci=(S.raci||[]).filter(x=>!(x.categoria==id&&(x.lettera=="A"||x.persona==v))).concat(v?[{categoria:id,persona:v,lettera:"A"}]:[]);toast(v?`Referente di “${c.nome}”: ${v}`:`“${c.nome}” è senza referente`)}
 else if(el.classList.contains("raciA")){const r=await sb.from("categorie").update({attiva:el.checked,updated_by:by}).eq("id",id);if(r&&r.error)throw r.error;c.attiva=el.checked;toast(`“${c.nome}” ${c.attiva?"attiva":"disattivata: non compare più nella tendina"}`)}
 else if(el.classList.contains("raciN")){const v=el.value.trim();if(!v||v==c.nome){el.value=c.nome;return}if((S.cat||[]).some(x=>x!==c&&x.nome.toLowerCase()==v.toLowerCase())){toast("Esiste già un'attività con questo nome.");el.value=c.nome;return}const r=await sb.from("categorie").update({nome:v,updated_by:by}).eq("id",id);if(r&&r.error)throw r.error;const old=c.nome;c.nome=v;S.tasks.forEach(t=>{if(t.categoria==old)t.categoria=v});save();toast(`Attività rinominata: “${v}”`)}}
 catch(e){toast("Modifica non salvata: "+(e.message||e));draw()}}
-async function raciAdd(){if(!(ME&&ME.is_admin))return;const area=$("rnA").value=="__new"?$("rnAn").value.trim():$("rnA").value,nome=$("rnN").value.trim(),ref=$("rnR").value;
+async function raciAdd(){if(!(isAdm()))return;const area=$("rnA").value=="__new"?$("rnAn").value.trim():$("rnA").value,nome=$("rnN").value.trim(),ref=$("rnR").value;
 if(!area||!nome){toast("Scrivi area e nome dell'attività.");return}if((S.cat||[]).some(x=>x.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return}
 const n=Math.max(0,...(S.cat||[]).map(c=>+String(c.id).replace(/\D/g,"")||0))+1,id="C"+String(n).padStart(2,"0");
 const row={id,area,nome,ordine:Math.max(...(S.cat||[]).filter(c=>c.area==area).map(c=>c.ordine),0)+1,attiva:true,updated_by:ME.email||null};
 try{let r=await sb.from("categorie").insert(row);if(r&&r.error)throw r.error;if(ref){r=await sb.from("raci").upsert({categoria:id,persona:ref,lettera:"A"});if(r&&r.error)throw r.error}
 (S.cat=S.cat||[]).push(row);S.cat.sort((a,b)=>a.area==b.area?a.ordine-b.ordine:0);if(ref)(S.raci=S.raci||[]).push({categoria:id,persona:ref,lettera:"A"});toast(`Aggiunta “${nome}”`);draw()}catch(e){toast("Attività non aggiunta: "+(e.message||e))}}
 /* tempo per area della RACI nel ciclo (Retrospettive, amministratori) */
-function areaBox(r){if(!(ME&&ME.is_admin)||!(S.cat||[]).length)return"";const d=S.tasks.filter(t=>t.status=="fatta"&&t.done&&cyc(t.done)==r);const A={};
+function areaBox(r){if(!(isAdm())||!(S.cat||[]).length)return"";const d=S.tasks.filter(t=>t.status=="fatta"&&t.done&&cyc(t.done)==r);const A={};
 d.forEach(t=>{const c=catDi(t.categoria),k=c?c.area:"Senza attività della Matrice";A[k]=A[k]||{n:0,min:0,ref:{}};A[k].n++;A[k].min+=+t.minuti||0});
 const rows=Object.entries(A).sort((a,b)=>b[1].min-a[1].min||b[1].n-a[1].n);if(!rows.length)return"";const tot=rows.reduce((s,[k,v])=>s+v.min,0);
 return`<h3 class="rh">Tempo per area della Matrice RACI <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3><div class="scroll"><table class="tmp"><thead><tr><th>Area</th><th style="text-align:right">Attività fatte</th><th style="text-align:right">Tempo</th><th style="text-align:right">Quota</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${fmtMin(v.min)}</td><td class="n">${tot?Math.round(v.min/tot*100)+"%":"—"}</td></tr>`).join("")}</tbody></table></div>`}

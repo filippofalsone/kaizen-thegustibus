@@ -1,7 +1,7 @@
 /* Kaizen The Gustibus – Avvio, accesso, comandi e aggiornamento in tempo reale */
-function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!ME.is_admin;$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Persone"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();if(V.tab=="storie")bzBox();keepV()}
+function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!isAdm();$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Persone"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();if(V.tab=="storie")bzBox();keepV()}
 const add=()=>({plan:()=>taskForm(),storie:()=>storyForm(),gantt:()=>storyForm(),retro:retroForm,persone:()=>personForm()})[V.tab]();
-$("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(ME&&ME.is_admin)){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
+$("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(isAdm())){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-edit],[data-tog],[data-sedit]");if(!b)return;const d=b.dataset;
 if(d.t){if(V.drill)drillEnd(false);V.tab=d.t;draw()}else if(d.dr){drillGo(d.dr)}else if(b.id=="drback"){drillEnd(true)}else if(d.amb){V.amb=d.amb;draw()}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
 else if(d.pub){const[k,id]=[d.pub.slice(0,1),d.pub.slice(2)];const x=(k=="s"?S.stories:S.tasks).find(y=>y.id==id);if(x&&canPub(x)){const nome=k=="s"?id+" – "+x.title:x.desc;if(confirm(`Pubblicare "${nome}"?\nDa adesso la vedranno il responsabile e le persone coinvolte${k=="s"?", con tutti i suoi sotto-task":""}.`)){x.bozza=false;x.pubblica_dal=TODAY;save();draw();toast("Pubblicato: "+nome)}}}
@@ -38,7 +38,7 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.6";
+const APP_VER="2.7";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
@@ -59,7 +59,7 @@ const em=(session.user.email||"").toLowerCase();ME=S.people.find(p=>(p.email||""
 if(!ME){await sb.auth.signOut();showLogin("L'account "+em+" non è abilitato. Chiedi all'amministratore di inserire la tua email nella scheda Persone.",1);return}
 const md=(session.user.user_metadata)||{};if(!md.pw_set){showLogin("Primo accesso: per sicurezza scegli ora la tua password personale.",0,"newpw");return}
 V.me=ME.name;V.tab="andamento";V.tp="";$("login").hidden=true;touchAcc(true);
-$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":ME.is_admin?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;
+$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":isAdm()?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;
 $("chpw").onclick=()=>showLogin("Cambia la tua password.",1,"newpw");
 $("out").onclick=async()=>{await busy;if(chan)sb.removeChannel(chan);chan=null;ME=null;await sb.auth.signOut();showLogin("Sei uscito.")};
 if(!chan)chan=sb.channel("kaizen").on("postgres_changes",{event:"*",schema:"public"},remote).subscribe();
