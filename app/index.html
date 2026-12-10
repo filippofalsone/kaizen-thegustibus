@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kaizen">
 <link rel="manifest" href="manifest.webmanifest">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; frame-src blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <script src="config.js"></script>
 <script src="lib/supabase-2.120.0.js"></script>
@@ -255,16 +255,59 @@ details.stat>summary .off{font-size:14px;margin-left:6px}
 .csck select.need{border-color:var(--late,#c0392b);box-shadow:0 0 0 2px rgba(192,57,43,.15)}
 .csfd>summary{cursor:pointer;font-size:13px;color:var(--mut);padding:4px 0}
 .csfoot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--card,#fff);border:1px solid var(--line,#d6dbe3);border-radius:12px;padding:10px 12px;margin:8px 0 14px}
+/* ---- v2.8 · Allegati ---- */
+.vtag.a{background:#f1f5f9;color:#334155}
+button.altap{border:1px solid #cbd5e1;cursor:pointer;font:inherit;font-size:inherit;line-height:inherit}
+button.altap:hover{background:#e2e8f0}
+.aldlg{border:0;border-radius:14px;padding:16px 18px;width:min(520px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.aldlg::backdrop{background:rgba(15,23,42,.45)}
+.aldlg h3{margin:0 0 4px}
+.alprev{width:min(900px,96vw)}
+.alprev .aph h3{word-break:break-word}
+.alprev .apbody{margin:10px 0;max-height:70vh;overflow:auto;background:#f8fafc;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px}
+.alprev .apbody img{max-width:100%;max-height:68vh;object-fit:contain;display:block}
+.alprev .apbody iframe{width:100%;height:68vh;border:0;background:#fff}
+.alprev .apbody pre{width:100%;margin:0;padding:12px;white-space:pre-wrap;word-break:break-word;font-size:13px;align-self:stretch}
+.alprev .apnone{text-align:center;padding:24px;font-size:15px}
+.alprev .apnone>:first-child{font-size:40px}
+.aldlg .allist{list-style:none;padding:0;margin:8px 0}
+.aldlg .allist li{padding:8px 0;border-top:1px solid var(--line,#e8ebf0)}
+.alb .allist{list-style:none;padding:0;margin:8px 0}
+.alb .allist li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 0;border-top:1px solid var(--line,#e8ebf0)}
+.allink{background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer;text-align:left;word-break:break-word}
+.alx{margin-left:auto;background:none;border:1px solid var(--line,#d6dbe3);border-radius:8px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer;color:inherit}
+.alwarn{background:#fff7e6;border:1px solid #f5c26b;border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.alup{display:inline-flex;align-items:center;cursor:pointer;margin:4px 10px 4px 0}
+/* ---- v2.8 · Spazio occupato (amministratori) ---- */
+.spazio{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.15);font-size:11.5px;color:#cfd9ea}
+.spazio .spt{font-weight:600;color:#fff;margin-bottom:6px}
+.spazio .spw{color:#ffb3a7;font-weight:700}
+.spazio .spr{margin:6px 0}
+.spazio .spl{display:flex;justify-content:space-between}
+.spazio .spb{height:6px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;margin:3px 0}
+.spazio .spb i{display:block;height:100%;background:#4cd27a;border-radius:4px}
+.spazio .spr.al .spb i{background:#e5484d}
+.spazio .spr.al .spl{color:#ffb3a7;font-weight:700}
+.spazio .spn{opacity:.8}
+.spazio .spm{display:none}
+.spazio.alarm{animation:sppulse 2s ease-in-out 3}
+@keyframes sppulse{50%{background:rgba(229,72,77,.18)}}
+@media(max-width:760px){
+.spazio{display:none!important}
+.spazio.alarm{display:block!important;position:fixed;top:8px;left:16px;z-index:20;margin:0;padding:4px 10px;border:0;border-radius:999px;background:#e5484d;color:#fff;animation:none}
+.spazio.alarm>*:not(.spm){display:none}
+.spazio.alarm .spm{display:block;font-weight:700;font-size:12px}
+}
 </style>
 </head>
 <body>
-<div class="login" id="login"><form id="lf" class="lbox" novalidate><div class="lbrand">Kaizen The Gustibus<small>Prova sul campo · v2.7 · XAgile</small></div><div id="lbody"><p class="lmsg">Collegamento in corso…</p></div></form></div>
+<div class="login" id="login"><form id="lf" class="lbox" novalidate><div class="lbrand">Kaizen The Gustibus<small>Prova sul campo · v2.8 · XAgile</small></div><div id="lbody"><p class="lmsg">Collegamento in corso…</p></div></form></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="app">
 <aside class="rail">
-<div class="brand">Kaizen The Gustibus<small>Prova sul campo · v2.7 · XAgile</small></div>
+<div class="brand">Kaizen The Gustibus<small>Prova sul campo · v2.8 · XAgile</small></div>
 <nav class="tabs" id="tabs"></nav>
-<div class="who"><span>Stai guardando come</span><select id="me" aria-label="Utente"></select><div class="acct" id="acct"></div></div>
+<div class="who"><span>Stai guardando come</span><select id="me" aria-label="Utente"></select><div class="acct" id="acct"></div><div class="spazio" id="spazio" hidden></div></div>
 </aside>
 <section class="main">
 <div class="head"><div class="grow"><h1 id="ttl">Kaizen Plan</h1><p id="sub"></p></div><button class="btn p" type="button" id="add">+ Nuovo</button></div>
@@ -274,16 +317,17 @@ details.stat>summary .off{font-size:14px;margin-left:6px}
 </div>
 <button class="fab" type="button" id="fab" aria-label="Nuovo">+</button>
 <dialog id="dlg"><form class="dlg" id="frm" method="dialog"></form></dialog>
-<script src="js/01_dati.js?v=2.7"></script>
-<script src="js/02_comuni.js?v=2.7"></script>
-<script src="js/03_andamento.js?v=2.7"></script>
-<script src="js/04_kaizen.js?v=2.7"></script>
-<script src="js/05_storie.js?v=2.7"></script>
-<script src="js/06_retro.js?v=2.7"></script>
-<script src="js/07_persone.js?v=2.7"></script>
-<script src="js/08_moduli.js?v=2.7"></script>
-<script src="js/09_relazione.js?v=2.7"></script>
-<script src="js/095_chiusura.js?v=2.7"></script>
-<script src="js/10_avvio.js?v=2.7"></script>
+<script src="js/01_dati.js?v=2.8"></script>
+<script src="js/02_comuni.js?v=2.8"></script>
+<script src="js/03_andamento.js?v=2.8"></script>
+<script src="js/04_kaizen.js?v=2.8"></script>
+<script src="js/05_storie.js?v=2.8"></script>
+<script src="js/06_retro.js?v=2.8"></script>
+<script src="js/07_persone.js?v=2.8"></script>
+<script src="js/08_moduli.js?v=2.8"></script>
+<script src="js/09_relazione.js?v=2.8"></script>
+<script src="js/096_allegati.js?v=2.8"></script>
+<script src="js/095_chiusura.js?v=2.8"></script>
+<script src="js/10_avvio.js?v=2.8"></script>
 </body>
 </html>

@@ -39,9 +39,9 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </style>
 </head>
 <body>
-<header class="top"><b>Manuale d'uso <small>Kaizen The Gustibus · v2.7</small></b><a href="./">← Torna all'app</a></header>
+<header class="top"><b>Manuale d'uso <small>Kaizen The Gustibus · v2.8</small></b><a href="./">← Torna all'app</a></header>
 <div class="ttl"><h1>Manuale d'uso – App Kaizen The Gustibus</h1>
-<p class="ver">Versione 2.7 del 10 dicembre 2026 · valida per l'app Kaizen The Gustibus v2.7</p>
+<p class="ver">Versione 2.8 del 10 dicembre 2026 · valida per l'app Kaizen The Gustibus v2.8</p>
 </div>
 <div class="wrap">
 <nav class="idx" id="indice" aria-label="Indice"><h2>Indice</h2><ol><li><a href="#a-cosa-serve">A cosa serve</a></li><li><a href="#primo-accesso">Primo accesso</a></li><li><a href="#la-schermata-principale">La schermata principale</a></li><li><a href="#il-mio-andamento">Il mio andamento</a></li><li><a href="#kaizen-plan-le-attivita">Kaizen Plan: le attività</a></li><li><a href="#storie-gli-obiettivi">Storie: gli obiettivi</a></li><li><a href="#gantt">Gantt</a></li><li><a href="#retrospettive">Retrospettive</a></li><li><a href="#persone-e-amministratore">Persone e amministratore</a></li><li><a href="#buone-abitudini-privacy-e-sicurezza">Buone abitudini, privacy e sicurezza</a></li><li><a href="#domande-frequenti">Domande frequenti</a></li><li><a href="#versioni">Versioni</a></li></ol></nav>
@@ -131,6 +131,7 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 <li><strong>Chi poteva farlo internamente</strong> (tendina, con <strong>➕ Altra persona o ruolo…</strong>): la persona o il ruolo a cui si poteva delegare.</li>
 </ul>
 <p>Non sono obbligatori, ma più sono compilati e più è utile il riepilogo della retrospettiva. Sulla scheda dell'attività compaiono tipo, minuti e l'etichetta Migliorabile.</p>
+<p><strong>📎 Allegati.</strong> Nel modulo di una storia o di un sotto-task, anche nuovi, apri la sezione <strong>📎 Allegati</strong> e tocca <strong>+ Aggiungi documento</strong> (da telefono puoi anche scattare una foto). I documenti scelti compaiono nell'elenco con la scritta "si salva con Salva": si caricano quando tocchi <strong>Salva</strong>, insieme al resto. Se chiudi il modulo senza salvare, non vengono caricati. Sono ammessi PDF, Word, Excel, PowerPoint, immagini e testo, al massimo 10 MB per file. Tocca il nome per vedere l'<strong>anteprima</strong> (immagini, PDF e testo si vedono direttamente; Word, Excel e PowerPoint no) e, se serve, tocca <strong>⬇ Scarica</strong> per salvarlo sul dispositivo o aprirlo con l'app adatta. Lo vede e può allegare chi vede quella storia o quel sotto-task (riservate e bozze comprese); lo toglie chi l'ha caricato o un amministratore. Sulle schede compare 📎 con il numero di allegati: <strong>toccalo</strong> per vedere l'elenco e aprire i documenti senza entrare nella modifica (nel Kaizen Plan, nella scheda Storie e nella Chiusura sprint). Gli allegati restano anche quando la storia è chiusa. Quando lo spazio occupato supera l'80% del gigabyte gratuito, gli amministratori vedono un avviso in cima ad Andamento. Su un elemento nuovo gli allegati si aggiungono dopo il primo salvataggio.</p>
 <p><strong>Modificare.</strong> Tocca il testo dell'attività o <strong>Modifica</strong>, cambia quello che serve e salva. Per <strong>spostare un sotto-task in un'altra storia</strong> cambia il menu Storia (un'altra storia aperta, oppure "➕ Crea una nuova storia…") e salva: l'avanzamento delle due storie si ricalcola. Le storie chiuse o annullate non sono nel menu: prima riaprile.</p>
 <p><strong>Annullare.</strong> Se un'attività non va più fatta, aprila e tocca <strong>Annulla sotto-task</strong>, poi conferma. Non sparisce: resta tra le Annullate e si può rimettere in gioco con <strong>Ripristina</strong>. Nell'app non si cancella nulla.</p>
 <h3 style="margin-top:22px">Chiusura sprint (solo amministratori)</h3>
@@ -254,7 +255,8 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </tbody>
 </table>
 <p><strong>Accessi e utilizzo (solo amministratori).</strong> Nella scheda Persone gli amministratori vedono per ogni persona attiva: l'<strong>ultimo accesso</strong> e i giorni trascorsi (arancione da 7, rosso da 14 o "mai"); da quando <strong>usa l'app</strong>; i <strong>giorni di utilizzo</strong> reale (giorni in cui ha aperto l'app o modificato qualcosa) e i <strong>giorni senza uso</strong> nello stesso periodo; la <strong>costanza</strong> (giorni di utilizzo sui giorni del periodo, festivi compresi: verde da 60%, arancione sotto 30%); i giorni in cui ha fatto modifiche. I giorni di modifica sono ricostruiti dallo storico, quindi valgono anche per il passato; le aperture dell'app si contano da quando è attiva questa funzione.</p>
-<p><strong>Backup (solo amministratori).</strong> In fondo alla scheda Persone c'è <strong>Scarica il backup</strong>: un file con tutti i dati (persone, storie, sotto-task, retrospettive, categorie e Matrice RACI, capacità) e lo storico, da salvare su Drive una volta a settimana. Serve a ripristinare tutto in caso di problemi. Se i dati sono tanti, il backup arriva come file <strong>.zip</strong> con più parti numerate e un foglio LEGGIMI: per ripristinare si eseguono le parti in ordine nel SQL Editor di Supabase, una per volta. Ogni parte è completa da sola: se una si ferma con un errore non cambia nulla e si può rieseguire.</p>
+<p><strong>Spazio occupato (solo amministratori).</strong> In basso a sinistra, sotto il proprio nome, gli amministratori vedono due barre: lo spazio del <strong>database</strong> (sul totale di 500 MB del piano gratuito Supabase) e quello degli <strong>allegati</strong> (su 1 GB). Le barre sono verdi; oltre l'80% diventano <strong>rosse</strong> con ⚠️, e in cima ad Andamento compare un avviso. Da telefono le barre non si vedono, ma oltre l'80% compare in alto il segnale rosso "⚠️ Spazio".</p>
+<p><strong>Backup (solo amministratori).</strong> In fondo alla scheda Persone c'è <strong>Scarica il backup</strong>: un file con tutti i dati (persone, storie, sotto-task, retrospettive, categorie e Matrice RACI, capacità, elenco degli allegati) e lo storico; i documenti allegati restano nello spazio file di Supabase, da salvare su Drive una volta a settimana. Serve a ripristinare tutto in caso di problemi. Se i dati sono tanti, il backup arriva come file <strong>.zip</strong> con più parti numerate e un foglio LEGGIMI: per ripristinare si eseguono le parti in ordine nel SQL Editor di Supabase, una per volta. Ogni parte è completa da sola: se una si ferma con un errore non cambia nulla e si può rieseguire.</p>
 <p>Se una persona lascia il gruppo, l'amministratore la <strong>disattiva</strong> (non la cancella): le sue attività restano nello storico, ma i sotto-task aperti vanno riassegnati a qualcun altro.</p>
 <p class="up"><a href="#indice">↑ Torna all'indice</a></p><h2 id="buone-abitudini-privacy-e-sicurezza"><span class="n">10</span>Buone abitudini, privacy e sicurezza</h2>
 <ul>
@@ -337,6 +339,11 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.8</td>
+<td>10/12/2026</td>
+<td>Allegati a storie e sotto-task: si scelgono nel modulo e si salvano con Salva; anteprima e Scarica; 📎 toccabile sulle schede. Per gli amministratori, barre dello spazio occupato (database e allegati) in basso a sinistra, rosse oltre l'80%</td>
+</tr>
 <tr>
 <td>2.7</td>
 <td>10/12/2026</td>

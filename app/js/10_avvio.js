@@ -38,7 +38,7 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.7";
+const APP_VER="2.8";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
@@ -59,7 +59,7 @@ const em=(session.user.email||"").toLowerCase();ME=S.people.find(p=>(p.email||""
 if(!ME){await sb.auth.signOut();showLogin("L'account "+em+" non è abilitato. Chiedi all'amministratore di inserire la tua email nella scheda Persone.",1);return}
 const md=(session.user.user_metadata)||{};if(!md.pw_set){showLogin("Primo accesso: per sicurezza scegli ora la tua password personale.",0,"newpw");return}
 V.me=ME.name;V.tab="andamento";V.tp="";$("login").hidden=true;touchAcc(true);
-$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":isAdm()?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;
+$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":isAdm()?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;if(typeof spzAgg=="function")spzAgg();
 $("chpw").onclick=()=>showLogin("Cambia la tua password.",1,"newpw");
 $("out").onclick=async()=>{await busy;if(chan)sb.removeChannel(chan);chan=null;ME=null;await sb.auth.signOut();showLogin("Sei uscito.")};
 if(!chan)chan=sb.channel("kaizen").on("postgres_changes",{event:"*",schema:"public"},remote).subscribe();
