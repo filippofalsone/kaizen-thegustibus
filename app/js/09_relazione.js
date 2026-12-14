@@ -129,8 +129,9 @@ const row={persona:p,retro:r,ore:v,updated_by:ME&&ME.email||null};try{const res=
 /* ---------- Matrice RACI: categorie e referenti (scheda Persone) ---------- */
 function raciBox(){const cs=S.cat||[];if(!cs.length&&!(isAdm()))return"";const adm=isAdm();const aree=[...new Set(cs.map(c=>c.area))];
 return`<h3 class="rh" id="raci">Matrice RACI: attività e referenti</h3><p class="note" style="margin-top:0">Le attività sono le categorie dei sotto-task. Il referente (A) viene aggiunto tra le persone coinvolte quando si sceglie l'attività.${adm?" Le modifiche si salvano subito.":" La modificano gli amministratori."}</p>
+<div class="racisrch"><input type="search" id="raciQ" placeholder="🔍 Cerca attività o referente" value="${esc(V.raciQ||"")}" aria-label="Cerca nella Matrice RACI"><select id="raciRf" aria-label="Filtra per referente"><option value="">Tutti i referenti</option>${[...new Set((S.raci||[]).filter(x=>x.lettera=="A").map(x=>x.persona))].sort().map(n=>`<option${V.raciRf==n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${V.raciRf=="__none"?" selected":""}>Senza referente</option></select><span class="off" id="raciN"></span></div>
 <div class="scroll"><table class="raci"><thead><tr><th>Attività</th><th>Referente (A)</th>${adm?"<th>Attiva</th>":""}</tr></thead><tbody>
-${aree.map(a=>`<tr class="sec"><td colspan="${adm?3:2}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr${c.attiva?"":' class="off"'}><td>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${adm?`<td><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"></td>`:""}</tr>`}).join("")).join("")}
+${aree.map(a=>`<tr class="sec" data-rarea="${esc(a)}"><td colspan="${adm?3:2}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr data-rcid="${esc(c.id)}" data-rarea="${esc(a)}"${c.attiva?"":' class="off"'}><td>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${adm?`<td class="raciact"><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"> <button type="button" class="alx" data-raed="${esc(c.id)}" aria-label="Modifica ${esc(c.nome)}">✏️ Modifica</button></td>`:""}</tr>`}).join("")).join("")}
 </tbody></table></div>
 ${adm?`<div class="xpbox"><b>Nuova attività</b><div class="xprow"><select id="rnA" aria-label="Area">${aree.map(a=>`<option>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="rnAn" placeholder="Nome della nuova area" hidden><input id="rnN" placeholder="Nome dell'attività"><select id="rnR" aria-label="Referente"><option value="">Referente…</option>${active().map(n=>`<option>${esc(n)}</option>`).join("")}</select><button type="button" class="btn p" id="rnGo">Aggiungi</button></div></div>`:""}`}
 async function raciSave(el){if(!(isAdm()))return;const id=el.dataset.cid,c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const by=ME.email||null;
@@ -149,3 +150,53 @@ function areaBox(r){if(!(isAdm())||!(S.cat||[]).length)return"";const d=S.tasks.
 d.forEach(t=>{const c=catDi(t.categoria),k=c?c.area:"Senza attività della Matrice";A[k]=A[k]||{n:0,min:0,ref:{}};A[k].n++;A[k].min+=+t.minuti||0});
 const rows=Object.entries(A).sort((a,b)=>b[1].min-a[1].min||b[1].n-a[1].n);if(!rows.length)return"";const tot=rows.reduce((s,[k,v])=>s+v.min,0);
 return`<h3 class="rh">Tempo per area della Matrice RACI <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3><div class="scroll"><table class="tmp"><thead><tr><th>Area</th><th style="text-align:right">Attività fatte</th><th style="text-align:right">Tempo</th><th style="text-align:right">Quota</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${fmtMin(v.min)}</td><td class="n">${tot?Math.round(v.min/tot*100)+"%":"—"}</td></tr>`).join("")}</tbody></table></div>`}
+
+/* v2.9 · modifica completa di una riga della Matrice RACI: area, nome, referente, attiva; eliminazione se non usata */
+function raciEdit(id){if(!isAdm())return;const c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const aree=[...new Set((S.cat||[]).map(x=>x.area))],r=refOf(c.nome)||"";
+  const usi=S.tasks.filter(t=>t.categoria==c.nome).length;
+  let L=raciOrd().filter(raciMatch);if(!L.some(x=>x.id==c.id))L=[c];const pos=L.findIndex(x=>x.id==c.id),prev=L[pos-1],next=L[pos+1];
+  openDlg(`<h3>Modifica attività della Matrice RACI</h3>${L.length>1?`<div class="ranav"><button type="button" class="btn sm" id="raPrev"${prev?"":" disabled"} title="${prev?esc(prev.nome):""}" aria-label="Attività precedente">▲</button><span class="off">${pos+1} di ${L.length}${raciFiltro()?" trovate":""} · ${esc(c.area)}</span><button type="button" class="btn sm" id="raNext"${next?"":" disabled"} title="${next?esc(next.nome):""}" aria-label="Attività successiva">▼</button></div>`:""}<div class="f">
+<div><label for="reA">Area</label><select id="reA">${aree.map(a=>`<option${a==c.area?" selected":""}>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="reAn" placeholder="Nome della nuova area" hidden style="margin-top:6px"></div>
+<div><label for="reN">Attività</label><input id="reN" value="${esc(c.nome)}" required></div>
+<div><label for="reR">Referente (A)</label><select id="reR"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
+<div><label class="chk"><input type="checkbox" id="reOn"${c.attiva?" checked":""}> Attiva (compare nella tendina dei sotto-task)</label></div>
+<p class="note" style="margin:0">Usata da ${usi} sotto-task. ${usi?"Cambiando il nome si aggiornano anche quelli.":"Non è usata: si può eliminare."}</p>
+</div><div class="acts">${usi?"":'<button type="button" class="btn" id="reDel" style="margin-right:auto;color:#c0392b">Elimina</button>'}<button type="button" class="btn" id="cx">Annulla</button><button class="btn p">Salva</button></div>`,
+  ()=>{const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),ref=$("reR").value,on=$("reOn").checked;
+    if(!area||!nome){toast("Scrivi area e nome dell'attività.");return false}
+    if((S.cat||[]).some(x=>x!==c&&x.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return false}
+    raciEditSave(c,{area,nome,ref,on});},
+  f=>{$("cx").onclick=()=>$("dlg").close();
+    const vai=async x=>{if(!x)return;const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),ref=$("reR").value,on=$("reOn").checked;
+      const cambiato=area!=c.area||nome!=c.nome||ref!=(refOf(c.nome)||"")||on!=c.attiva;
+      if(cambiato){if(!area||!nome){toast("Scrivi area e nome dell'attività.");return}if((S.cat||[]).some(y=>y!==c&&y.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return}await raciEditSave(c,{area,nome,ref,on})}
+      raciEdit(x.id)};
+    if($("raPrev")){$("raPrev").onclick=()=>vai(prev);$("raNext").onclick=()=>vai(next)}$("reA").onchange=()=>{$("reAn").hidden=$("reA").value!="__new";if(!$("reAn").hidden)$("reAn").focus()};
+    const d=$("reDel");if(d)d.onclick=()=>raciDel(c)})}
+async function raciEditSave(c,v){const by=ME.email||null,old=c.nome,oldRef=refOf(old)||"";
+  try{const ch={};if(v.area!=c.area){ch.area=v.area;ch.ordine=Math.max(0,...(S.cat||[]).filter(x=>x.area==v.area).map(x=>x.ordine||0))+1}if(v.nome!=c.nome)ch.nome=v.nome;if(v.on!=c.attiva)ch.attiva=v.on;
+    if(Object.keys(ch).length){const r=await sb.from("categorie").update(Object.assign({updated_by:by},ch)).eq("id",c.id);if(r&&r.error)throw r.error;Object.assign(c,ch)}
+    if(v.nome!=old){S.tasks.forEach(t=>{if(t.categoria==old)t.categoria=v.nome});save()}
+    if(v.ref!=oldRef){let r=await sb.from("raci").delete().eq("categoria",c.id).eq("lettera","A");if(r&&r.error)throw r.error;if(v.ref){r=await sb.from("raci").upsert({categoria:c.id,persona:v.ref,lettera:"A"});if(r&&r.error)throw r.error}
+      S.raci=(S.raci||[]).filter(x=>!(x.categoria==c.id&&(x.lettera=="A"||x.persona==v.ref))).concat(v.ref?[{categoria:c.id,persona:v.ref,lettera:"A"}]:[])}
+    S.cat.sort((a,b)=>a.area==b.area?(a.ordine||0)-(b.ordine||0):0);toast(`Attività “${v.nome}” aggiornata.`);draw()}
+  catch(e){toast("Modifica non salvata: "+(e.message||e));draw()}}
+async function raciDel(c){if(S.tasks.some(t=>t.categoria==c.nome)){toast("È usata da alcuni sotto-task: disattivala invece di eliminarla.");return}
+  if(!confirm(`Eliminare l'attività “${c.nome}” dalla Matrice RACI?\nNon è usata da nessun sotto-task.`))return;
+  try{const r=await sb.from("categorie").delete().eq("id",c.id);if(r&&r.error)throw r.error;S.cat=S.cat.filter(x=>x.id!=c.id);S.raci=(S.raci||[]).filter(x=>x.categoria!=c.id);$("dlg").close();toast(`Attività “${c.nome}” eliminata.`);draw()}
+  catch(e){toast("Attività non eliminata: "+(e.message||e))}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-raed]");if(b){e.preventDefault();raciEdit(b.dataset.raed)}});
+/* ordine di visualizzazione della Matrice (per area, come in tabella) */
+function raciOrd(){const cs=S.cat||[],aree=[...new Set(cs.map(c=>c.area))];return aree.flatMap(a=>cs.filter(c=>c.area==a))}
+/* ricerca nella Matrice RACI: parte del nome dell'attività o del referente, e/o un referente scelto */
+const raciNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const raciFiltro=()=>!!((V.raciQ||"").trim()||V.raciRf);
+function raciMatch(c){const q=raciNorm((V.raciQ||"").trim()),r=refOf(c.nome)||"";
+  if(V.raciRf=="__none"&&r)return false;if(V.raciRf&&V.raciRf!="__none"&&r!=V.raciRf)return false;
+  if(!q)return true;return q.split(/\s+/).every(w=>raciNorm(c.nome).includes(w)||raciNorm(r).includes(w)||raciNorm(c.area).includes(w))}
+function raciApply(){const rows=[...document.querySelectorAll("table.raci tr[data-rcid]")];if(!rows.length)return;let n=0;const vis={};
+  rows.forEach(tr=>{const c=(S.cat||[]).find(x=>x.id==tr.dataset.rcid);const ok=c&&raciMatch(c);tr.hidden=!ok;if(ok){n++;vis[tr.dataset.rarea]=1}});
+  document.querySelectorAll("table.raci tr.sec").forEach(tr=>tr.hidden=!vis[tr.dataset.rarea]);
+  const el=$("raciN");if(el)el.textContent=raciFiltro()?(n?`${n} ${n==1?"attività trovata":"attività trovate"}${n>1&&isAdm()?" · apri ✏️ Modifica e scorri con ▲ ▼":""}`:"Nessuna attività trovata"):""}
+document.addEventListener("input",e=>{if(e.target&&e.target.id=="raciQ"){V.raciQ=e.target.value;raciApply()}});
+document.addEventListener("change",e=>{if(e.target&&e.target.id=="raciRf"){V.raciRf=e.target.value;raciApply()}});

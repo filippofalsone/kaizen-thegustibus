@@ -1,9 +1,9 @@
 /* Kaizen The Gustibus – Avvio, accesso, comandi e aggiornamento in tempo reale */
-function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!isAdm();$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Persone"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();if(V.tab=="storie")bzBox();keepV()}
+function draw(){if(!ME)return;tabs();const lock=V.tab=="persone"&&!isAdm();$("add").style.visibility=$("fab").style.visibility=lock?"hidden":"";$("add").style.display=V.tab=="andamento"?"none":"";$("flt").style.display=V.tab=="andamento"?"none":"";$("fab").style.display=V.tab=="andamento"?"none":"";$("ttl").textContent={andamento:"Il mio andamento",plan:"Kaizen Plan",storie:"Storie",gantt:"Gantt delle storie",retro:"Retrospettive",persone:"Team"}[V.tab];({andamento,plan,storie,gantt,retro,persone})[V.tab]();if(V.tab=="storie")bzBox();if(V.tab=="persone"&&typeof raciApply=="function")raciApply();keepV()}
 const add=()=>({plan:()=>taskForm(),storie:()=>storyForm(),gantt:()=>storyForm(),retro:retroForm,persone:()=>personForm()})[V.tab]();
 $("add").onclick=add;$("fab").onclick=add;$("me").onchange=e=>{if(!(isAdm())){$("me").value=ME?ME.name:"";return}V.me=e.target.value;draw()};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[data-edit],[data-tog],[data-sedit]");if(!b)return;const d=b.dataset;
-if(d.t){if(V.drill)drillEnd(false);V.tab=d.t;draw()}else if(d.dr){drillGo(d.dr)}else if(b.id=="drback"){drillEnd(true)}else if(d.amb){V.amb=d.amb;draw()}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
+if(d.t){if(V.drill)drillEnd(false);V.tab=d.t;draw()}else if(d.dr){drillGo(d.dr)}else if(b.id=="drback"){drillEnd(true)}else if(d.amb){V.amb=d.amb;draw()}else if(d.ptab){V.ptab=d.ptab;draw();window.scrollTo(0,0)}else if(d.samb){V.sAmb=d.samb;draw()}else if(d.gph){V.gPh=d.gph;draw()}else if(d.gwho){V.gWho=d.gwho;draw()}else if(d.sta){V.sta=d.sta;draw()}
 else if(d.pub){const[k,id]=[d.pub.slice(0,1),d.pub.slice(2)];const x=(k=="s"?S.stories:S.tasks).find(y=>y.id==id);if(x&&canPub(x)){const nome=k=="s"?id+" – "+x.title:x.desc;if(confirm(`Pubblicare "${nome}"?\nDa adesso la vedranno il responsabile e le persone coinvolte${k=="s"?", con tutti i suoi sotto-task":""}.`)){x.bozza=false;x.pubblica_dal=TODAY;save();draw();toast("Pubblicato: "+nome)}}}
 else if(d.done){const t=S.tasks.find(x=>x.id==d.done);if(t.status=="fatta"){t.status="aperta";t.done="";save();draw()}else if(t.status=="aperta"){minDlg(t,()=>{t.status="fatta";t.done=TODAY})}}
 
@@ -38,7 +38,7 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.8";
+const APP_VER="2.9";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
@@ -72,3 +72,10 @@ document.addEventListener("keydown",e=>{if(e.target.id=="pmT"&&e.key=="Enter"){e
 let sqT;document.addEventListener("input",e=>{if(e.target.id!="sq")return;const v=e.target.value;clearTimeout(sqT);sqT=setTimeout(()=>{V.sq=v;draw();const q=$("sq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
 let qT;document.addEventListener("input",e=>{if(e.target.id!="q")return;const v=e.target.value;clearTimeout(qT);qT=setTimeout(()=>{const was=!V.q;V.q=v;if(was&&v)V.sta="tutte";if(!v&&V.sta=="tutte")V.sta="aperta";draw();const q=$("q");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
 boot();
+/* v2.9 · "occhio" per vedere la password mentre si scrive (accesso e cambio password) */
+function pwEyes(root){(root||document).querySelectorAll('input[type="password"]:not([data-eye]),input[data-eye="t"]').forEach(inp=>{if(inp.dataset.eye)return;inp.dataset.eye="1";
+  const w=document.createElement("span");w.className="pwwrap";inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+  const b=document.createElement("button");b.type="button";b.className="pweye";b.setAttribute("aria-label","Mostra la password");b.title="Mostra la password";b.textContent="👁";
+  b.addEventListener("click",()=>{const vis=inp.type=="password";inp.type=vis?"text":"password";b.classList.toggle("on",vis);b.setAttribute("aria-label",vis?"Nascondi la password":"Mostra la password");b.title=vis?"Nascondi la password":"Mostra la password";b.textContent=vis?"🙈":"👁";inp.focus()});
+  w.appendChild(b)})}
+(()=>{const l=document.getElementById("login");if(!l)return;pwEyes(l);new MutationObserver(()=>pwEyes(l)).observe(l,{childList:true,subtree:true})})();

@@ -5,9 +5,15 @@ const it=x=>x?x.slice(8,10)+"/"+x.slice(5,7):"";
 const itY=x=>x?it(x)+"/"+x.slice(2,4):"";
 const R=()=>S.retros.slice().sort();
 /* Una retrospettiva è chiusa: se è passata; oppure oggi dalle 17:30 (CHIUSURA), o prima se un amministratore l'ha chiusa; "aperta" la tiene aperta fino a fine giornata */
-const CHIUSURA="17:30";
+/* impostazioni dell'app (tabella impostazioni, modificabili dal super utente) con i valori di base */
+const IMP_DEF={tipo_obbligatorio:true,notifiche_admin:true,chiusura_retro:"17:30",capacita_base:15};
+const imp=k=>{const v=(S.imp||{})[k];return v===undefined||v===null?IMP_DEF[k]:v};
+const chiusuraOra=()=>{const v=String(imp("chiusura_retro")||"17:30");return /^\d{2}:\d{2}$/.test(v)?v:"17:30"};
+const capBase=()=>{const v=+imp("capacita_base");return v>0&&v<=200?v:15};
+const GIORNI=["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+const itW=x=>x?GIORNI[new Date(x.slice(0,10)+"T12:00:00").getDay()]+" "+it(x):"";
 const oraRoma=()=>{try{return new Date().toLocaleTimeString("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hour12:false})}catch(e){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}};
-function closedR(r){if(r<TODAY)return true;if(r>TODAY)return false;const st=(S.rst||{})[r]||"auto";if(st=="chiusa")return true;if(st=="aperta")return false;return oraRoma()>=CHIUSURA}
+function closedR(r){if(r<TODAY)return true;if(r>TODAY)return false;const st=(S.rst||{})[r]||"auto";if(st=="chiusa")return true;if(st=="aperta")return false;return oraRoma()>=chiusuraOra()}
 const nextR=()=>R().find(r=>r>=TODAY&&!closedR(r))||"";
 const lastR=()=>R().filter(r=>r<=TODAY&&closedR(r)).pop()||"";
 const cyc=d=>R().find(r=>r>=d)||"oltre";
@@ -16,9 +22,9 @@ const active=()=>S.people.filter(p=>p.active).map(p=>p.name);
 const ICON={andamento:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>',plan:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',storie:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>',retro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>',gantt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v16h18"/><path d="M7 8h7M10 12h8M7 16h5"/></svg>',persone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg>'};
 const V={tab:"plan",me:"Manuel",amb:"mie",per:"next",sta:"aperta",sAmb:"mie",open:{},gPh:"tutte",gEnd:"",gWho:"tutte"};
 try{Object.assign(V,JSON.parse(localStorage.getItem(KEY+"-view"))||{})}catch(e){}
-const keepV=()=>{try{localStorage.setItem(KEY+"-view",JSON.stringify({tab:V.tab,me:V.me,amb:V.amb,per:V.per,sta:V.sta,sAmb:V.sAmb,gPh:V.gPh,gEnd:V.gEnd,gWho:V.gWho}))}catch(e){}};
+const keepV=()=>{try{localStorage.setItem(KEY+"-view",JSON.stringify({tab:V.tab,me:V.me,amb:V.amb,per:V.per,sta:V.sta,sAmb:V.sAmb,gPh:V.gPh,gEnd:V.gEnd,gWho:V.gWho,ptab:V.ptab}))}catch(e){}};
 const $=id=>document.getElementById(id);
-function tabs(){$("tabs").innerHTML=[["andamento","Andamento"+(()=>{const n=novita().length;return n?` <span class="nvb">${n}</span>`:""})()],["plan","Kaizen Plan"],["storie","Storie"],["gantt","Gantt"],["retro","Retrospettive"],["persone","Persone"]].map(t=>`<button type="button" class="tab${V.tab==t[0]?" on":""}" data-t="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join("");
+function tabs(){$("tabs").innerHTML=[["andamento","Andamento"+(()=>{const n=novita().length;return n?` <span class="nvb">${n}</span>`:""})()],["plan","Kaizen Plan"],["storie","Storie"],["gantt","Gantt"],["retro","Retrospettive"],["persone","Team"]].map(t=>`<button type="button" class="tab${V.tab==t[0]?" on":""}" data-t="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join("");
 $("me").innerHTML=active().map(n=>`<option${n==V.me?" selected":""}>${esc(n)}</option>`).join("");if(!active().includes(V.me)){V.me=active()[0]||""}
 const adm=isAdm(),lab=document.querySelector(".who span");if(!adm&&ME){V.me=ME.name;$("me").innerHTML=`<option selected>${esc(ME.name)}</option>`}$("me").disabled=!adm;$("me").title=adm?"Solo per gli amministratori: vedi l'app come un'altra persona":"";if(lab)lab.textContent=adm?"Stai guardando come":"Utente"}
 const itF=x=>x?x.slice(8,10)+"/"+x.slice(5,7)+"/"+x.slice(0,4):"";
@@ -37,12 +43,14 @@ const fmtMin=m=>{m=Math.round(+m||0);return m>=60?(Math.floor(m/60)+" h"+(m%60?"
 /* Elenco a tendina con la voce "Altro…" che apre un campo libero (funziona anche su iPhone, dove i suggerimenti non compaiono) */
 const SCALA_MIN=[1,5,10,15,30,45,60,90,120],PUNTI=[1,2,3,5,8,13],CAP_DEF=15;
 /* capacità in ore della persona per il ciclo che si chiude con la retro r: valore del ciclo, altrimenti l'ultimo fissato prima, altrimenti 15 */
-function capOf(p,r){const a=(S.cap||[]).filter(c=>c.persona==p&&c.retro<=r).sort((x,y)=>y.retro.localeCompare(x.retro));return a.length?+a[0].ore:CAP_DEF}
+function capOf(p,r){const a=(S.cap||[]).filter(c=>c.persona==p&&c.retro<=r).sort((x,y)=>y.retro.localeCompare(x.retro));return a.length?+a[0].ore:capBase()}
 /* Matrice RACI: referente (lettera A) di una categoria, per nome */
 function catDi(nome){return(S.cat||[]).find(c=>c.nome==nome)}
 function refOf(nome){const c=catDi(nome);if(!c)return"";const r=(S.raci||[]).find(x=>x.categoria==c.id&&x.lettera=="A");return r?r.persona:""}
+const raciNormC=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function catSelect(val,req){const cs=(S.cat||[]).filter(c=>c.attiva||c.nome==val);const aree=[...new Set(cs.map(c=>c.area))];const old=val&&!catDi(val);
-return`<select id="fcat"${req?" required":""}><option value="">— scegli l'attività della Matrice RACI —</option>${old?`<option value="${esc(val)}" selected>${esc(val)} (categoria precedente)</option>`:""}${aree.map(a=>`<optgroup label="${esc(a)}">${cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<option value="${esc(c.nome)}"${c.nome==val?" selected":""}>${esc(c.nome)}${r?" — "+esc(r):""}</option>`}).join("")}</optgroup>`).join("")}</select><p class="note" id="fcatref" style="margin:4px 0 0">${refOf(val)?"Referente: <b>"+esc(refOf(val))+"</b>":""}</p>`}
+const lab=val?(esc(val)+(refOf(val)?` <span class="off">— ${esc(refOf(val))}</span>`:"")+(old?' <span class="off">(categoria precedente)</span>':"")):'<span class="off">— scegli l\'attività della Matrice RACI —</span>';
+return`<button type="button" class="catbtn" id="fcatbtn" aria-haspopup="listbox" aria-expanded="false">${lab}</button><div class="catpick" id="fcatpick" hidden><input type="search" id="fcatq" placeholder="🔍 Cerca attività, area o referente" autocomplete="off" aria-label="Cerca l'attività"><div class="catlist" id="fcatlist" role="listbox">${aree.map(a=>`<div class="catarea" data-ca="${esc(a)}">${esc(a)}</div>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<button type="button" class="catopt${c.nome==val?" on":""}" role="option" data-cv="${esc(c.nome)}" data-ca="${esc(a)}" data-cs="${esc(raciNormC(c.nome+" "+a+" "+(r||"")))}">${esc(c.nome)}${r?` <span class="off">— ${esc(r)}</span>`:""}</button>`}).join("")).join("")}<div class="off catnone" hidden>Nessuna attività trovata.</div></div></div><select id="fcat" class="catsel" tabindex="-1" aria-hidden="true"${req?" required":""}><option value="">— scegli l'attività della Matrice RACI —</option>${old?`<option value="${esc(val)}" selected>${esc(val)} (categoria precedente)</option>`:""}${aree.map(a=>`<optgroup label="${esc(a)}">${cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<option value="${esc(c.nome)}"${c.nome==val?" selected":""}>${esc(c.nome)}${r?" — "+esc(r):""}</option>`}).join("")}</optgroup>`).join("")}</select><p class="note" id="fcatref" style="margin:4px 0 0">${refOf(val)?"Referente: <b>"+esc(refOf(val))+"</b>":""}</p>`}
 function scelta(id,arr,val,ph,alt){const L=arr.slice();if(val&&!L.includes(val))L.unshift(val);
 return `<select id="${id}S" data-alt="${id}"><option value="">—</option>${L.map(v=>`<option value="${esc(v)}"${v==val?" selected":""}>${esc(v)}</option>`).join("")}<option value="__alt">➕ ${esc(alt)}</option></select><input id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" hidden style="margin-top:6px">`}
 document.addEventListener("change",e=>{const sel=e.target;if(!sel.dataset||!sel.dataset.alt)return;const inp=document.getElementById(sel.dataset.alt);if(!inp)return;if(sel.value=="__alt"){inp.hidden=false;inp.value="";inp.focus()}else{inp.hidden=true;inp.value=sel.value}});
@@ -69,7 +77,7 @@ ${lock?`<p class="note w" style="margin:0">Questa bozza l'ha preparata <b>${esc(
 function visBind(f){const b=f.querySelector("#vbB"),w=f.querySelector("#vbDw");if(b&&w)b.addEventListener("change",()=>{w.hidden=!b.checked})}
 function visRead(x){if(!(isAdm())||!$("vbR"))return{};const was=isDraft(x),b=$("vbB").checked,o={riservata:$("vbR").checked};
 if(b){o.bozza=true;o.pubblica_dal=$("vbD").value}else if(was){o.bozza=false;o.pubblica_dal=TODAY}else{o.bozza=false;if(x.pubblica_dal===undefined)o.pubblica_dal=""}return o}
-function card(t){const late=t.status=="aperta"&&t.due<TODAY;const when=t.status=="fatta"?"Fatta il "+it(t.done):t.status=="annullata"?"Annullata":(late?"Scaduta il ":"Entro ")+it(t.due);
+function card(t){const late=t.status=="aperta"&&t.due<TODAY;const when=t.status=="fatta"?"Fatta "+itW(t.done):t.status=="annullata"?"Annullata":(late?"Scaduta il ":"Entro ")+it(t.due);
 return `<div class="card ${t.status}${late?" late":""}"><button type="button" class="ck" data-done="${t.id}" aria-label="Segna come fatta"${t.status=="annullata"?" disabled":""}>${t.status=="fatta"?"✓":""}</button><div style="flex:1"><div class="t" data-edit="${t.id}">${esc(t.desc)}</div><div class="meta">${tag(t.story)}${visTag(t)}${riportTag(t)}${alBadge("task",t.id)}${visTag(st(t.story))}${pubBtn(t,"t")}<span class="${late?"late-t":""}">${when}</span>${V.tab=="plan"&&V.ord=="rec"&&insTime(t)?`<span class="off">inserito alle ${insTime(t)}</span>`:""}${t.prio=="Alta"?'<span class="late-t">Alta</span>':""}${t.tipo?`<span>${esc(t.tipo)}</span>`:""}${t.minuti!=null&&t.minuti!==""?`<span>${fmtMin(t.minuti)}</span>`:""}${t.migliorabile=="SI"?`<span class="kzm">Migliorabile</span>`:""}${t.cad!="Una tantum"?`<span>${esc(t.cad)}</span>`:""}</div>${ppl(t)}</div><button type="button" class="edit" data-edit="${t.id}">Modifica</button></div>`}
 const norm=x=>(x||"").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const hit=(t,q)=>{const st=S.stories.find(x=>x.id==t.story);const h=norm([t.desc,t.note,t.story,st&&st.title,t.sigla,t.categoria,t.owner,(t.members||[]).join(" "),t.origin].join(" "));return norm(q).split(/\s+/).filter(Boolean).every(w=>h.includes(w))};
@@ -84,5 +92,30 @@ S.stories.filter(x=>mine(x)&&pub(x)).forEach(x=>out.push({k:"s",id:x.id,when:x.p
 S.tasks.filter(t=>mine(t)&&pub(t)).forEach(t=>out.push({k:"t",id:t.id,when:t.pubblica_dal+"T23:59",txt:`È stato pubblicato il sotto-task <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""}${t.due&&t.status=="aperta"?" · entro "+it(t.due):""}`}));
 S.stories.filter(x=>mine(x)&&by(x)&&!pub(x)).forEach(x=>{const nuova=x.created_at&&x.created_at>since;out.push({k:"s",id:x.id,when:x.updated_at,txt:`<b>${esc(who(x.updated_by))}</b> ${nuova?"ti ha assegnato la storia":x.status=="annullata"?"ha annullato la storia":x.phase=="Chiusa"?"ha chiuso la storia":"ha modificato la storia"} <b>${esc(x.id)} – ${esc(x.title)}</b>${x.owner==ME.name?" (sei il responsabile)":""}`})});
 S.tasks.filter(t=>mine(t)&&by(t)&&!pub(t)).forEach(t=>{const nuovo=t.created_at&&t.created_at>since;out.push({k:"t",id:t.id,when:t.updated_at,txt:`<b>${esc(who(t.updated_by))}</b> ${nuovo?"ti ha assegnato il sotto-task":t.status=="fatta"?"ha segnato fatto":t.status=="annullata"?"ha annullato":"ha modificato"} <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""}${t.due&&t.status=="aperta"?" · entro "+it(t.due):""}`})});
+/* amministratori e super utente: modifiche fatte dagli utenti standard su storie e sotto-task, aperti o chiusi (impostazione notifiche_admin) */
+if(isAdm()&&imp("notifiche_admin")){const std=x=>{const p=S.people.find(q=>String(q.email||"").toLowerCase()==String(x||"").toLowerCase());return !!p&&!p.is_admin&&!p.super_user};
+  const gia=new Set(out.map(o=>o.k+":"+o.id));
+  S.stories.filter(x=>by(x)&&std(x.updated_by)&&!gia.has("s:"+x.id)).forEach(x=>{const nuova=x.created_at&&x.created_at>since;out.push({k:"s",id:x.id,when:x.updated_at,txt:`<b>${esc(who(x.updated_by))}</b> ${nuova?"ha creato la storia":x.status=="annullata"?"ha annullato la storia":x.phase=="Chiusa"?"ha chiuso la storia":"ha modificato la storia"} <b>${esc(x.id)} – ${esc(x.title)}</b>${x.phase=="Chiusa"?" · chiusa":""} <span class="nvu">modifica di un utente</span>`})});
+  S.tasks.filter(t=>by(t)&&std(t.updated_by)&&!gia.has("t:"+t.id)).forEach(t=>{const nuovo=t.created_at&&t.created_at>since;out.push({k:"t",id:t.id,when:t.updated_at,txt:`<b>${esc(who(t.updated_by))}</b> ${nuovo?"ha creato il sotto-task":t.status=="fatta"?"ha segnato fatto":t.status=="annullata"?"ha annullato":"ha modificato"} <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""}${t.owner&&t.owner!=who(t.updated_by)?" · responsabile "+esc(t.owner):""}${t.status=="fatta"?" · chiuso":t.status=="aperta"?" · aperto":""} <span class="nvu">modifica di un utente</span>`})})}
 return out.sort((a,b)=>a.when<b.when?1:-1)}
 let accT=0;function touchAcc(force){if(!sb||!ME)return;if(!force&&Date.now()-accT<30*60e3)return;accT=Date.now();try{sb.rpc("touch_access").then(()=>{},()=>{})}catch(e){}}
+
+/* v2.9 · scelta della Categoria con elenco leggibile (aree in evidenza) e ricerca */
+function catPickToggle(open){const p=$("fcatpick"),b=$("fcatbtn");if(!p||!b)return;const o=open===undefined?p.hidden:open;p.hidden=!o;b.setAttribute("aria-expanded",o?"true":"false");
+  if(o){const q=$("fcatq");q.value="";catPickFilter("");setTimeout(()=>{q.focus();const on=p.querySelector(".catopt.on");if(on)on.scrollIntoView({block:"center"})},20)}}
+function catPickFilter(q){const w=raciNormC(q).trim().split(/\s+/).filter(Boolean),vis={};let n=0;
+  document.querySelectorAll("#fcatlist .catopt").forEach(o=>{const ok=w.every(x=>o.dataset.cs.includes(x));o.hidden=!ok;if(ok){n++;vis[o.dataset.ca]=1}});
+  document.querySelectorAll("#fcatlist .catarea").forEach(a=>a.hidden=!vis[a.dataset.ca]);const no=document.querySelector("#fcatlist .catnone");if(no)no.hidden=!!n}
+function catPickSet(v){const sel=$("fcat");if(!sel)return;sel.value=v;sel.dispatchEvent(new Event("change",{bubbles:true}));const r=refOf(v);
+  $("fcatbtn").innerHTML=esc(v)+(r?` <span class="off">— ${esc(r)}</span>`:"");document.querySelectorAll("#fcatlist .catopt").forEach(o=>o.classList.toggle("on",o.dataset.cv==v));
+  catPickToggle(false);$("fcatbtn").focus()}
+document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
+  if(t.closest("#fcatbtn")){e.preventDefault();catPickToggle();return}
+  const o=t.closest("#fcatlist .catopt");if(o){e.preventDefault();catPickSet(o.dataset.cv);return}
+  const p=$("fcatpick");if(p&&!p.hidden&&!t.closest("#fcatpick"))catPickToggle(false)});
+document.addEventListener("input",e=>{if(e.target&&e.target.id=="fcatq")catPickFilter(e.target.value)});
+document.addEventListener("keydown",e=>{const p=$("fcatpick");if(!p||p.hidden)return;
+  if(e.key=="Escape"){e.preventDefault();e.stopPropagation();catPickToggle(false);$("fcatbtn").focus();return}
+  const L=[...p.querySelectorAll(".catopt:not([hidden])")];if(!L.length)return;const i=L.indexOf(document.activeElement);
+  if(e.key=="ArrowDown"){e.preventDefault();(L[i+1]||L[0]).focus()}else if(e.key=="ArrowUp"){e.preventDefault();(i<=0?$("fcatq"):L[i-1]).focus()}
+  else if(e.key=="Enter"&&document.activeElement&&document.activeElement.id=="fcatq"){e.preventDefault();if(L.length)catPickSet(L[0].dataset.cv)}},true);
