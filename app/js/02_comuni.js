@@ -36,7 +36,7 @@ const inPer=t=>{if(V.per=="all")return true;if(V.per.startsWith("upto:")){const 
 const inSta=(t,s)=>s=="tutte"||(s=="scadute"?t.status=="aperta"&&t.due<TODAY:t.status==s);
 function seg(name,opts){return `<div class="seg">${opts.map(o=>`<button type="button" data-${name}="${o[0]}" class="${V[name]==o[0]?"on":""}">${o[1]}</button>`).join("")}</div>`}
 function tag(id){const s=st(id);return s?`<span class="tag" style="background:${s.color}">${esc(s.id)} · ${esc(s.title)}</span>`:`<span class="tag" style="background:#eceff3">Senza storia</span>`}
-function ppl(t){return `<div class="meta ppl"><span class="r${t.owner==V.me?" me":""}">${esc(t.owner)}</span>${t.members.map(n=>`<span class="${n==V.me?"me":""}">${esc(n)}</span>`).join("")}</div>`}
+function ppl(t,tipo){const L=n=>typeof lt=="function"?lt(tipo||"task",t,n):{c:"",t:""};return `<div class="meta ppl">${(l=>`<span class="r${t.owner==V.me?" me":""}${l.c}"${l.t}>${esc(t.owner)}</span>`)(L(t.owner))}${t.members.map(n=>{const l=L(n);return`<span class="${n==V.me?"me":""}${l.c}"${l.t}>${esc(n)}</span>`}).join("")}</div>`}
 const TIPI=["Pianificata","Ordinaria","Straordinaria","Imprevisto","In valutazione"];
 const uniq=k=>[...new Set(S.tasks.map(t=>(t[k]||"").trim()).filter(v=>v&&v!="---"))].sort((a,b)=>a.localeCompare(b,"it"));
 const fmtMin=m=>{m=Math.round(+m||0);return m>=60?(Math.floor(m/60)+" h"+(m%60?" "+Math.round(m%60)+" min":"")):Math.round(m)+" min"};
@@ -97,7 +97,7 @@ if(isAdm()&&imp("notifiche_admin")){const std=x=>{const p=S.people.find(q=>Strin
   const gia=new Set(out.map(o=>o.k+":"+o.id));
   S.stories.filter(x=>by(x)&&std(x.updated_by)&&!gia.has("s:"+x.id)).forEach(x=>{const nuova=x.created_at&&x.created_at>since;out.push({k:"s",id:x.id,when:x.updated_at,txt:`<b>${esc(who(x.updated_by))}</b> ${nuova?"ha creato la storia":x.status=="annullata"?"ha annullato la storia":x.phase=="Chiusa"?"ha chiuso la storia":"ha modificato la storia"} <b>${esc(x.id)} – ${esc(x.title)}</b>${x.phase=="Chiusa"?" · chiusa":""} <span class="nvu">modifica di un utente</span>`})});
   S.tasks.filter(t=>by(t)&&std(t.updated_by)&&!gia.has("t:"+t.id)).forEach(t=>{const nuovo=t.created_at&&t.created_at>since;out.push({k:"t",id:t.id,when:t.updated_at,txt:`<b>${esc(who(t.updated_by))}</b> ${nuovo?"ha creato il sotto-task":t.status=="fatta"?"ha segnato fatto":t.status=="annullata"?"ha annullato":"ha modificato"} <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""}${t.owner&&t.owner!=who(t.updated_by)?" · responsabile "+esc(t.owner):""}${t.status=="fatta"?" · chiuso":t.status=="aperta"?" · aperto":""} <span class="nvu">modifica di un utente</span>`})})}
-return out.sort((a,b)=>a.when<b.when?1:-1)}
+return out.filter(o=>!(typeof lettoIo=="function"&&lettoIo(o))).sort((a,b)=>a.when<b.when?1:-1)}
 let accT=0;function touchAcc(force){if(!sb||!ME)return;if(!force&&Date.now()-accT<30*60e3)return;accT=Date.now();try{sb.rpc("touch_access").then(()=>{},()=>{})}catch(e){}}
 
 /* v2.9 · scelta della Categoria con elenco leggibile (aree in evidenza) e ricerca */

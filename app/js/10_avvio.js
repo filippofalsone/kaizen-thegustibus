@@ -11,7 +11,7 @@ else if(b.id=="pmadd"){pmAdd()}
 else if(d.pmconv){const t=(S.pm||[]).find(x=>x.id==d.pmconv);if(t)taskForm(null,"",{desc:t.desc,due:t.due,done:()=>{t.status="annullata";t.note=((t.note||"")+" [trasformato in sotto-task "+TODAY+"]").trim()}})}
 else if(d.pmdel){const t=(S.pm||[]).find(x=>x.id==d.pmdel);if(t){if(b.dataset.c){t.status="annullata";save();draw();toast("Promemoria tolto.")}else{b.dataset.c=1;b.textContent="Conferma"}}}
 else if(b.id=="accre"){ACC=null;draw()}
-else if(b.id=="nvok"){try{localStorage.setItem(SEENK(),new Date().toISOString())}catch(e){}draw()}
+else if(b.id=="nvok"){const tutte=novita();try{localStorage.setItem(SEENK(),new Date().toISOString())}catch(e){}if(typeof letSegna=="function")letSegna(tutte.map(o=>({k:o.k,id:o.id})));draw()}
 else if(b.id=="bkgo"){backup(b)}
 else if(b.id=="sqx"){V.sq="";draw();$("sq").focus()}
 else if(b.id=="qx"){V.q="";if(V.sta=="tutte")V.sta="aperta";draw();$("q").focus()}
@@ -38,7 +38,7 @@ function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pen
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
-const APP_VER="2.9";
+const APP_VER="2.10";
 function checkVer(){try{if(location.protocol=="file:"||/[?&](code|token|type)=/.test(location.search)||/access_token|type=recovery/.test(location.hash))return;fetch("versione.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.v||j.v==APP_VER)return;
 const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>=2)return;
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
