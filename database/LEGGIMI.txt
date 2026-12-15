@@ -1,0 +1,40 @@
+KAIZEN THE GUSTIBUS – SCRIPT DEL DATABASE (aggiornato alla v2.7)
+=================================================================
+
+Questa cartella NON va caricata sul sito.
+
+DATABASE NUOVO (da zero)
+  00_installazione_completa.sql   Crea tutto in un colpo: tabelle, regole di accesso,
+                                  controlli, storico, categorie RACI. Verificato: produce
+                                  esattamente la stessa struttura dei database di prova e
+                                  di produzione al 10/12/2026.
+  Dopo: inserire le persone, poi rieseguire la sezione finale
+  "MATRICE RACI – REFERENTI" dello stesso script.
+  Per ricaricare i dati: eseguire il backup scaricato dall'app (parti in ordine).
+
+STORICO DEGLI AGGIORNAMENTI (già applicati a prova e produzione, solo archivio)
+  01_schema.sql               base
+  02_dati_iniziali.sql        dati di partenza (dal foglio Excel) – NON nel repository: contiene dati veri del team
+  03_ripristino_esempi.sql    dati di esempio
+  04_permessi.sql             permessi di base
+  05_accessi.sql / 06_impegno.sql   accessi e utilizzo
+  07_riservate_bozze.sql      riservate e bozze (v2.0)
+  08_pulizia_dati.sql         pulizia dati (v2.0, una tantum)
+  09_punti_capacita.sql       punti e capacità (v2.2)
+  10_creatore_pubblica.sql    creatore e pubblicazione (v2.2)
+  11_super_utente.sql         super utente (v2.2)
+  12_categorie_raci.sql       categorie e Matrice RACI (v2.3)
+  13_retro_chiusura.sql       chiusura delle retrospettive (v2.4)
+  14_chiusura_sprint.sql      chiusura sprint: riportata_da, riporti (v2.6)
+  15_revoca_anon.sql          pulizia permessi tabella capacita (v2.7)
+  16_fix_salvataggio_pubblicate.sql  correzione: salvataggio di elementi già pubblicati o riservati (v2.7.1)
+  17_allegati.sql             allegati a storie e sotto-task + spazio file privato (v2.8)
+  18_spazio.sql               funzione spazio occupato per gli amministratori (v2.8)
+  19_impostazioni.sql         impostazioni dell'app, modificabili dal super utente (v2.9)
+  20_letture.sql              notifiche viste e nomi in verde (v2.10)
+  21_appuntamenti.sql         appuntamenti di storie e sotto-task (v2.12)
+
+REGOLE
+  - Ogni modifica prima nel progetto di prova, poi in produzione.
+  - In produzione solo dopo il backup.
+  - Mai la chiave segreta (service_role) nell'app o in config.js.

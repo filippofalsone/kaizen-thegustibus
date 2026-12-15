@@ -1,0 +1,38 @@
+import os,sys
+QUI=os.path.dirname(os.path.abspath(__file__))
+BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
+CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
+from playwright.sync_api import sync_playwright
+data=open(os.path.join(QUI,'dati_prova.json')).read();mock=open(os.path.join(QUI,'supabase_finto.js')).read()
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
+    for vw,vh,lab in [(1280,900,'pc'),(390,844,'tel')]:
+        pg=b.new_page(viewport={'width':vw,'height':vh});errs=[]
+        pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append('console:'+m.text))
+        pg.add_init_script('window.__T='+data)
+        pg.route('**/lib/supabase-2.120.0.js',lambda r:r.fulfill(status=200,body=mock,headers={"content-type":"application/javascript"}))
+        pg.goto(BASE+'index.html');pg.wait_for_timeout(1300)
+        pg.evaluate("ME.is_admin=false;V.statOpen=true;V.tab='andamento';draw()");pg.wait_for_timeout(200)
+        print(lab,'standard vede flusso:',bool(pg.query_selector('#flh')))
+        # rendi realistici alcuni created_at
+        pg.evaluate("""ME.is_admin=true;let i=0;S.tasks.filter(t=>t.status=='fatta'&&t.done).forEach(t=>{const d=new Date(t.done+'T12:00:00');d.setDate(d.getDate()-((i++*7)%12)-(i%37==0?40:0));t.created_at=d.toISOString()});V.fp='all';draw()""")
+        pg.wait_for_timeout(300)
+        print(' msg pareto:',pg.inner_text('.flmsg')[:160])
+        print(' righe pareto:',pg.eval_on_selector_all('.prow','x=>x.length'),'vitali',pg.eval_on_selector_all('.prow.vit','x=>x.length'))
+        pg.select_option('#flg','area');pg.wait_for_timeout(200);print(' per area:',pg.inner_text('.flmsg')[:120],'| righe',pg.eval_on_selector_all('.prow .pk','x=>x.slice(0,5).map(e=>e.innerText)'))
+        pg.click('.prow');pg.wait_for_timeout(150);print(' lista area:',pg.eval_on_selector_all('#fldlg li','x=>x.length'));pg.evaluate("document.getElementById('fldlg').close()")
+        pg.select_option('#flg','cat');pg.wait_for_timeout(150)
+        pg.select_option('#flm','min');pg.wait_for_timeout(200);print(' min:',pg.eval_on_selector_all('.flmsg','x=>x[0].innerText')[:140])
+        pg.click('.prow');pg.wait_for_timeout(200);print(' dialog lista:',pg.eval_on_selector_all('#fldlg li','x=>x.length'))
+        pg.click('#fldlg [data-fle]');pg.wait_for_timeout(200);print(' apre task:',pg.evaluate("$('dlg').open"),'fldlg chiuso:',not pg.evaluate("document.getElementById('fldlg').open"))
+        pg.evaluate("$('dlg').close()")
+        print(' little:',pg.eval_on_selector_all('.flmsg','x=>x[1].innerText')[:220])
+        print(' carta:',pg.eval_on_selector_all('.flmsg','x=>x[2].innerText')[:200])
+        pg.select_option('#fltp','Imprevisto');pg.wait_for_timeout(200);print(' carta imprevisti:',pg.eval_on_selector_all('.flmsg','x=>x[2].innerText')[:120])
+        pg.select_option('#flper','cur');pg.wait_for_timeout(200);print(' periodo corrente:',pg.eval_on_selector_all('.flmsg','x=>x.map(e=>e.innerText.slice(0,60))'))
+        pg.select_option('#flper','all');pg.select_option('#fltp','');pg.wait_for_timeout(200)
+        pg.query_selector('#flh').scroll_into_view_if_needed();pg.wait_for_timeout(200)
+        c=pg.query_selector('circle[data-edit]')
+        if c: c.click();pg.wait_for_timeout(200);print(' punto rosso apre task:',pg.evaluate("$('dlg').open"))
+        print(' ERRORI',errs);pg.close()
+    b.close()

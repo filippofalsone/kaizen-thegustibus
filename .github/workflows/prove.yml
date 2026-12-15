@@ -1,0 +1,27 @@
+name: Prove automatiche
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa Playwright
+        run: pip install playwright
+      - name: Avvia l'app in locale
+        run: |
+          mkdir -p /tmp/www && ln -s "$GITHUB_WORKSPACE/app" /tmp/www/app
+          cd /tmp/www && nohup python3 -m http.server 8765 >/tmp/server.log 2>&1 &
+          sleep 2
+      - name: Esegui le prove (PC e telefono)
+        env:
+          TZ: Europe/Rome
+          KAIZEN_URL: http://localhost:8765/app/
+          CHROME: /usr/bin/google-chrome
+        run: python3 test/esegui_tutte.py

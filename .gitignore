@@ -1,0 +1,11 @@
+# pacchetti creati da tools/crea_zip.sh: si allegano alle versioni, non si registrano
+dist/
+*.zip
+# backup e dati veri: MAI nel repository
+backup*
+*.sql.gz
+dati_veri*
+# varie
+__pycache__/
+.DS_Store
+node_modules/
