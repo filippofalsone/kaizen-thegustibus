@@ -352,14 +352,39 @@ table.raci tr[hidden]{display:none}
 .nvck{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid var(--line,#d6dbe3);background:var(--card,#fff);color:#166534;font-weight:700;cursor:pointer}
 .nvck:hover{background:#dcfce7;border-color:#86efac}
 .nvrow.nvgone{opacity:.35;transition:opacity .2s}
+/* ---- v2.10 · Traccia per le descrizioni ---- */
+.dsh{margin:4px 0 0;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.dsh b{color:inherit}
+.dsbtn{border:1px solid var(--line,#d6dbe3);background:var(--card,#fff);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--acc)}
+.dsbtn:hover{background:#eef4fb}
+
+/* v2.11 analisi del flusso */
+.flh3{font-size:15px;margin:16px 0 6px;color:var(--ink)}
+.flhd{margin:0 0 6px}.flhd select{max-width:100%}
+.flmsg{margin:4px 0 8px;line-height:1.45}
+.paret{display:flex;flex-direction:column;gap:3px;max-width:720px}
+.prow{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto 44px;gap:8px;align-items:center;border:0;background:transparent;padding:4px 6px;border-radius:8px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.prow:hover{background:rgba(46,117,182,.08)}
+.prow.vit{background:rgba(214,49,43,.07)}.prow.vit .pk{font-weight:600}
+.prow .pk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.prow .pb{position:relative;height:14px;background:rgba(0,0,0,.05);border-radius:4px}
+.prow .pb i{position:absolute;left:0;top:0;bottom:0;background:#8a94a6;border-radius:4px}
+.prow.vit .pb i{background:#d6312b}
+.prow .pv,.prow .pc{font-size:12px;text-align:right;white-space:nowrap}.prow .pc{color:#2e75b6}
+.fllist{list-style:none;padding:0;margin:0 0 10px;max-height:55vh;overflow:auto}.fllist li{padding:5px 0;border-bottom:1px solid rgba(0,0,0,.06);font-size:13px}
+@media(max-width:600px){.prow{grid-template-columns:minmax(70px,34%) 1fr auto 38px;gap:5px}}
+
+/* v2.11 filtro per giorno */
+.dayf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%;margin-top:6px}.dayf input[type=date]{padding:5px 8px}
+.daysum{width:100%;margin:4px 0 2px;padding:8px 10px;background:rgba(46,117,182,.07);border-radius:10px}.daysum .chips{margin-top:6px}
 </style>
 </head>
 <body>
-<div class="login" id="login"><form id="lf" class="lbox" novalidate><div class="lbrand">Kaizen The Gustibus<small>Prova sul campo · v2.10 · XAgile</small></div><div id="lbody"><p class="lmsg">Collegamento in corso…</p></div></form></div>
+<div class="login" id="login"><form id="lf" class="lbox" novalidate><div class="lbrand">Kaizen The Gustibus<small>Prova sul campo · v2.11 · XAgile</small></div><div id="lbody"><p class="lmsg">Collegamento in corso…</p></div></form></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="app">
 <aside class="rail">
-<div class="brand">Kaizen The Gustibus<small>Prova sul campo · v2.10 · XAgile</small></div>
+<div class="brand">Kaizen The Gustibus<small>Prova sul campo · v2.11 · XAgile</small></div>
 <nav class="tabs" id="tabs"></nav>
 <div class="who"><span>Stai guardando come</span><select id="me" aria-label="Utente"></select><div class="acct" id="acct"></div><div class="spazio" id="spazio" hidden></div></div>
 </aside>
@@ -371,18 +396,19 @@ table.raci tr[hidden]{display:none}
 </div>
 <button class="fab" type="button" id="fab" aria-label="Nuovo">+</button>
 <dialog id="dlg"><form class="dlg" id="frm" method="dialog"></form></dialog>
-<script src="js/01_dati.js?v=2.10"></script>
-<script src="js/02_comuni.js?v=2.10"></script>
-<script src="js/03_andamento.js?v=2.10"></script>
-<script src="js/04_kaizen.js?v=2.10"></script>
-<script src="js/05_storie.js?v=2.10"></script>
-<script src="js/06_retro.js?v=2.10"></script>
-<script src="js/07_persone.js?v=2.10"></script>
-<script src="js/08_moduli.js?v=2.10"></script>
-<script src="js/09_relazione.js?v=2.10"></script>
-<script src="js/096_allegati.js?v=2.10"></script>
-<script src="js/097_letture.js?v=2.10"></script>
-<script src="js/095_chiusura.js?v=2.10"></script>
-<script src="js/10_avvio.js?v=2.10"></script>
+<script src="js/01_dati.js?v=2.11"></script>
+<script src="js/02_comuni.js?v=2.11"></script>
+<script src="js/03_andamento.js?v=2.11"></script>
+<script src="js/04_kaizen.js?v=2.11"></script>
+<script src="js/05_storie.js?v=2.11"></script>
+<script src="js/06_retro.js?v=2.11"></script>
+<script src="js/07_persone.js?v=2.11"></script>
+<script src="js/08_moduli.js?v=2.11"></script>
+<script src="js/09_relazione.js?v=2.11"></script>
+<script src="js/096_allegati.js?v=2.11"></script>
+<script src="js/097_letture.js?v=2.11"></script>
+<script src="js/098_flusso.js?v=2.11"></script>
+<script src="js/095_chiusura.js?v=2.11"></script>
+<script src="js/10_avvio.js?v=2.11"></script>
 </body>
 </html>

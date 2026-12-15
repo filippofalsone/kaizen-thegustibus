@@ -71,7 +71,7 @@ ${capBar(me,nr)}
 ${tps.length?`<div class="tpchips"><span class="off">Nel ciclo in corso, per tipo:</span>${tps.map(([tp,n])=>`<button type="button" class="chip" data-dr="tp:${esc(tp)}">${esc(tp=="Imprevisto"?"Imprevisti":tp)} <b>${n}</b></button>`).join("")}</div>`:""}
 ${msgs.length?`<div class="pep">${msgs.map(m=>`<p>${m}</p>`).join("")}</div>`:""}
 ${pmBox}
-<details class="stat" id="statd"${V.statOpen?" open":""}><summary><b>Statistiche</b> <span class="off">tu e la squadra, ultimo ciclo, tempo per tipo, andamento nei cicli</span></summary>
+<details class="stat" id="statd"${V.statOpen?" open":""}><summary><b>Statistiche</b> <span class="off">tu e la squadra, ultimo ciclo, tempo per tipo, andamento nei cicli${isAdm()?", analisi del flusso (Pareto, Little, carta di controllo)":""}</span></summary>
 <h2 class="rh2">Tu e la squadra · ciclo in corso</h2>
 ${row("Attività chiuse",meC.fatte,avgFC,"n","high")}
 ${row("Puntualità",meC.puntuali,avg(p=>stat(p,nr).puntuali),"%","high","chiuse entro la scadenza")}
@@ -82,7 +82,7 @@ ${mgSec}
 ${row("Attività chiuse",meL.fatte,avgFL,"n","high")}
 ${row("Previste nel ciclo e chiuse",meL.dovute?Math.round(meL.chiuseDovute/meL.dovute*100):null,avg(p=>{const x=stat(p,lr);return x.dovute?Math.round(x.chiuseDovute/x.dovute*100):null}),"%","high","delle attività che scadevano in quel ciclo")}
 ${row("Puntualità",meL.puntuali,avg(p=>stat(p,lr).puntuali),"%","high","chiuse entro la scadenza")}
-${tipoSec(me,team,stat,nr,lr)}<h2 class="rh2" id="trendh">Attività chiuse negli ultimi cicli</h2>${svg}
+${tipoSec(me,team,stat,nr,lr)}<h2 class="rh2" id="trendh">Attività chiuse negli ultimi cicli</h2>${svg}${typeof flussoSec=="function"?flussoSec():""}
 <p class="note">Contano le attività di cui sei responsabile (annullate escluse). La media è calcolata sulle ${team.length} persone attive che hanno attività assegnate. Le altre persone non sono nominate: vedi solo la tua posizione.</p>
 </details>
 </div>`;
