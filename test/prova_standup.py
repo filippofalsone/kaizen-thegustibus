@@ -1,0 +1,30 @@
+import os,sys
+QUI=os.path.dirname(os.path.abspath(__file__))
+BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
+CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
+from playwright.sync_api import sync_playwright
+data=open(os.path.join(QUI,'dati_prova.json')).read();mock=open(os.path.join(QUI,'supabase_finto.js')).read()
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
+    for vw,vh,lab in [(1280,900,'pc'),(390,844,'tel')]:
+        pg=b.new_page(viewport={'width':vw,'height':vh});errs=[]
+        pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append('console:'+m.text))
+        pg.add_init_script('window.__T='+data)
+        pg.route('**/lib/supabase-2.120.0.js',lambda r:r.fulfill(status=200,body=mock,headers={"content-type":"application/javascript"}))
+        pg.goto(BASE+'index.html');pg.wait_for_timeout(1300)
+        pg.evaluate("V.amb='tutte';V.tab='plan';V.su=false;draw()");pg.wait_for_timeout(200)
+        print(lab,'spunta senza giorno:',bool(pg.query_selector('#sumode')))
+        D=pg.evaluate("(()=>{const c={};S.tasks.filter(t=>t.status=='fatta').forEach(t=>c[t.done]=(c[t.done]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]})()")
+        pg.fill('#dayf',D);pg.dispatch_event('#dayf','change');pg.wait_for_timeout(250)
+        print(' spunta con giorno:',bool(pg.query_selector('#sumode')),'| descrizioni prima:',pg.eval_on_selector_all('.sudesc','x=>x.length'))
+        pg.check('#sumode');pg.wait_for_timeout(250)
+        n=pg.eval_on_selector_all('#body .sudesc','x=>x.length');righe=pg.eval_on_selector_all('#body [data-done]','x=>x.length')
+        print(' descrizioni dopo:',n,'su',righe,'righe')
+        if n==0 or n!=righe: print(' ERRORE: descrizioni non mostrate per ogni riga');sys.exit(1)
+        print(' esempio:',pg.inner_text('#body .sudesc').replace('\n',' | ')[:100])
+        pg.click('#body .sudesc');pg.wait_for_timeout(200);print(' tocco apre il sotto-task:',pg.evaluate("$('dlg').open"));pg.evaluate("$('dlg').close()")
+        pg.evaluate("V.tab='andamento';draw()");pg.wait_for_timeout(150);print(' fuori dal Kaizen Plan nessuna descrizione:',pg.eval_on_selector_all('#body .sudesc','x=>x.length')==0)
+        pg.evaluate("V.tab='plan';draw()");pg.click('#dayx');pg.wait_for_timeout(200);print(' tolto il giorno:',pg.eval_on_selector_all('#body .sudesc','x=>x.length'),'spunta ricordata:',pg.evaluate("V.su"))
+        if lab=='tel': pg.evaluate("V.day='"+D+"';V.sta='tutte';draw()");pg.wait_for_timeout(200);pg.screenshot(path='/tmp/su_tel.png')
+        print(' ERRORI',errs);pg.close()
+    b.close()
