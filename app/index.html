@@ -31,7 +31,9 @@
    COLOUR navy #1f3864 bar from the sheet header, white ground, blue #2e75b6 for actions, red only for late
    TYPE Outfit for titles + Inter for everything else
    LAYOUT laptop: side rail + content column; phone: top bar, content, bottom tabs */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1520);--ink:light-dark(#14202f,#e8edf5);--mut:light-dark(#5b6676,#9aa6b6);--line:light-dark(#e3e7ee,#243042);--soft:light-dark(#f3f5f9,#172131);--nav:#1f3864;--acc:light-dark(#2e75b6,#6aa8e6);--late:light-dark(#c62828,#ff7b72);--ok:light-dark(#2e7d32,#7ccf83);--card:light-dark(#ffffff,#121b29)}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#14202f;--mut:#5b6676;--line:#e3e7ee;--soft:#f3f5f9;--acc:#2e75b6;--late:#c62828;--ok:#2e7d32;--card:#ffffff;--btnd:#fde8e8;--chipon:#dbe7f7;--nav:#1f3864}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1520;--ink:#e8edf5;--mut:#9aa6b6;--line:#243042;--soft:#172131;--acc:#6aa8e6;--late:#ff7b72;--ok:#7ccf83;--card:#121b29;--btnd:#3a1d1d;--chipon:#1d3452}:root:not([data-theme=light]) .sudesc,:root:not([data-theme=light]) .csdiv,:root:not([data-theme=light]) .alprev .apbody{background:var(--soft)}:root:not([data-theme=light]) .alwarn{background:#3a2c12;border-color:#7a5a1e;color:var(--ink)}:root:not([data-theme=light]) .catarea{background:#1b2a40;color:#cfe0f5;border-color:#243042}:root:not([data-theme=light]) .catopt:hover,:root:not([data-theme=light]) .catopt:focus,:root:not([data-theme=light]) .dsbtn:hover,:root:not([data-theme=light]) button.altap:hover{background:#1d2a3d}:root:not([data-theme=light]) .vtag{filter:saturate(.9) brightness(.92)}:root:not([data-theme=light]) .nvu{background:#26305a;color:#c7d2fe}}
+:root[data-theme=dark]{--bg:#0f1520;--ink:#e8edf5;--mut:#9aa6b6;--line:#243042;--soft:#172131;--acc:#6aa8e6;--late:#ff7b72;--ok:#7ccf83;--card:#121b29;--btnd:#3a1d1d;--chipon:#1d3452}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -53,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .head .grow{flex:1}
 .btn{border:0;border-radius:22px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--soft);min-height:44px;white-space:nowrap}
 .btn.p{background:var(--acc);color:#fff}
-.btn.d{background:light-dark(#fde8e8,#3a1d1d);color:var(--late)}
+.btn.d{background:var(--btnd);color:var(--late)}
 .btn:focus-visible,.tab:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .filters{padding:12px 24px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
@@ -62,7 +64,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .filters select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--card);font-size:14px;max-width:100%}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
-.chip.on{background:light-dark(#dbe7f7,#1d3452);border-color:var(--acc);font-weight:700}
+.chip.on{background:var(--chipon);border-color:var(--acc);font-weight:700}
 .body{flex:1;overflow:auto;padding:8px 24px 100px}
 .sec{font-size:12px;font-weight:700;color:var(--mut);margin:18px 2px 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start}
@@ -390,7 +392,7 @@ table.raci tr[hidden]{display:none}
 
 /* v2.13 modalità stand-up */
 .sumode{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.sudesc{white-space:pre-line;margin:6px 0 4px;padding:8px 10px;background:#f8fafc;border-left:3px solid #2e75b6;border-radius:6px;font-size:14px;line-height:1.45;color:var(--ink);cursor:pointer}
+.sudesc{white-space:pre-line;margin:6px 0 4px;padding:8px 10px;background:var(--soft);border-left:3px solid #2e75b6;border-radius:6px;font-size:14px;line-height:1.45;color:var(--ink);cursor:pointer}
 .sudesc .suwho{display:block;font-size:12px;font-weight:600;color:#2e75b6;margin-bottom:3px}
 </style>
 </head>
