@@ -24,13 +24,16 @@ function dayParse(q){q=(q||"").trim().toLowerCase();if(q=="oggi")return TODAY;if
   const m=q.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2}|\d{4}))?$/);if(!m)return"";let y=m[3]?(m[3].length==2?"20"+m[3]:m[3]):TODAY.slice(0,4);const mo=+m[2],dd=+m[1];if(mo<1||mo>12||dd<1||dd>31)return"";
   let r=y+"-"+String(mo).padStart(2,"0")+"-"+String(dd).padStart(2,"0");if(!m[3]&&r>TODAY&&dayAdd(TODAY,60)<r)r=(+y-1)+r.slice(4);return r}
 /* k: "x" = qualsiasi; altrimenti usa V.dayk (tutte, done, new, due) */
-function inDay(t,D,k){k=k||V.dayk||"tutte";const ch=t.status=="fatta"&&t.done==D,nw=locDay(t.created_at)==D,du=t.due==D&&t.status=="aperta";
+/* il giorno scelto e quello dopo: un imprevisto del giorno prima spesso si segna il mattino seguente */
+const dayIn=(x,D)=>!!x&&(x==D||x==dayAdd(D,1));
+function inDay(t,D,k){k=k||V.dayk||"tutte";const ch=t.status=="fatta"&&dayIn(t.done,D),nw=dayIn(locDay(t.created_at),D),du=t.status=="aperta"&&dayIn(t.due,D);
   if(k=="done")return ch;if(k=="new")return nw;if(k=="due")return du;return ch||nw||du}
 function dayBar(){const v=V.day||"";const ie=dayAdd(TODAY,-1);
   return`<div class="dayf"><span class="off">Giorno:</span><input type="date" id="dayf" value="${esc(v)}" max="${dayAdd(TODAY,365)}" aria-label="Filtra per giorno"><button type="button" class="chip${v==ie?" on":""}" data-dayq="${ie}">Ieri</button><button type="button" class="chip${v==TODAY?" on":""}" data-dayq="${TODAY}">Oggi</button>${v?'<button type="button" class="edit" id="dayx">✕ Togli il giorno</button>':""}</div>`}
 function daySum(D,L){const n=k=>L.filter(t=>inDay(t,D,k)).length;const k=V.dayk||"tutte";
   const c=(v,l,x)=>`<button type="button" class="chip${k==v?" on":""}" data-dayk="${v}">${l} (${x})</button>`;
-  return`<div class="daysum"><b>${GIORNI?GIORNI[new Date(D+"T12:00:00").getDay()]+" ":""}${itY(D)}</b> <span class="off">· attività ${V.amb=="mie"?"mie":V.amb=="cond"?"condivise":"di tutti"}${V.tp?" · tipo "+esc(V.tp=="-"?"non indicato":V.tp):""}</span><div class="chips">${c("tutte","Tutte",n("tutte"))}${c("done","Chiuse quel giorno",n("done"))}${c("new","Inserite quel giorno",n("new"))}${c("due","In scadenza quel giorno",n("due"))}</div></div>`}
+  const D2=dayAdd(D,1),gg=x=>GIORNI[new Date(x+"T12:00:00").getDay()]+" "+it(x);
+  return`<div class="daysum"><b>${gg(D)}${D2<=TODAY?" e "+gg(D2):""}</b> <span class="off">· attività ${V.amb=="mie"?"mie":V.amb=="cond"?"condivise":"di tutti"}${V.tp?" · tipo "+esc(V.tp=="-"?"non indicato":V.tp):""}</span><div class="chips">${c("tutte","Tutte",n("tutte"))}${c("done","Chiuse",n("done"))}${c("new","Inserite",n("new"))}${c("due","In scadenza",n("due"))}</div></div>`}
 document.addEventListener("change",e=>{if(e.target.id!="dayf")return;V.day=e.target.value||"";V.q="";if(V.day)V.sta="tutte";draw()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dayq],[data-dayk],#dayx");if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.dayq){V.day=V.day==b.dataset.dayq?"":b.dataset.dayq;V.q="";if(V.day)V.sta="tutte";else if(V.sta=="tutte")V.sta="aperta"}
