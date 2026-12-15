@@ -56,7 +56,7 @@ function flCarta(){const tp=V.ftp||"";
   const all=flDone().filter(t=>!tp||(tp=="Imprevisto"?flImp(t):t.tipo==tp&&!!t.story));
   const pts=all.map(t=>({t,v:flLead(t)})).filter(p=>p.v!=null&&p.v>=0).sort((a,b)=>a.t.done<b.t.done?-1:a.t.done>b.t.done?1:0);
   const esc_=all.length-pts.length;
-  const sel=`<select id="ftp" aria-label="Tipo di attività"><option value="">Tutti i tipi</option>${FL_TP.map(x=>`<option${tp==x?" selected":""}>${x}</option>`).join("")}</select>`;
+  const sel=`<select id="fltp" aria-label="Tipo di attività"><option value="">Tutti i tipi</option>${FL_TP.map(x=>`<option${tp==x?" selected":""}>${x}</option>`).join("")}</select>`;
   const nota=esc_?` ${esc_} sotto-task non sono contati perché importati senza la data di apertura vera.`:"";
   if(pts.length<5)return`<div class="flhd">${sel}</div><p class="note">Servono almeno 5 sotto-task chiusi nel periodo per disegnare la carta.${nota}</p>`;
   const v=pts.map(p=>p.v),n=v.length,m=v.reduce((a,b)=>a+b,0)/n;let mr=0;for(let i=1;i<n;i++)mr+=Math.abs(v[i]-v[i-1]);mr/=n-1;
@@ -80,11 +80,11 @@ ${fuori.length?`<div class="scroll"><table><thead><tr><th>Fuori limite</th><th>R
 /* ---------- sezione completa, nelle Statistiche ---------- */
 function flussoSec(){if(!isAdm())return"";const p=V.fp||"3";
   return`<h2 class="rh2" id="flh">Analisi del flusso della squadra</h2>
-<div class="filters" style="padding:0 0 8px;border:0"><select id="fp" aria-label="Periodo dell'analisi">${[["cur","Ciclo in corso"],["last","Ultimo ciclo chiuso"],["3","Ultimi 3 cicli"],["all","Tutto il periodo"]].map(o=>`<option value="${o[0]}"${p==o[0]?" selected":""}>${o[1]}</option>`).join("")}</select><span class="off" style="align-self:center">solo amministratori · riguarda le attività, non le persone</span></div>
+<div class="filters" style="padding:0 0 8px;border:0"><select id="flper" aria-label="Periodo dell'analisi">${[["cur","Ciclo in corso"],["last","Ultimo ciclo chiuso"],["3","Ultimi 3 cicli"],["all","Tutto il periodo"]].map(o=>`<option value="${o[0]}"${p==o[0]?" selected":""}>${o[1]}</option>`).join("")}</select><span class="off" style="align-self:center">solo amministratori · riguarda le attività, non le persone</span></div>
 <h3 class="flh3">1 · Pareto 80/20</h3>${flPareto()}
 <h3 class="flh3">2 · Legge di Little</h3>${flLittle()}
 <h3 class="flh3">3 · Carta di controllo</h3>${flCarta()}`}
 
-document.addEventListener("change",e=>{const id=e.target.id;if(id=="fp"){V.fp=e.target.value}else if(id=="flm"){V.fm=e.target.value}else if(id=="ftp"){V.ftp=e.target.value}else if(id=="flg"){V.fg=e.target.value}else return;draw();const h=$("flh");if(h)h.scrollIntoView({block:"start"})});
+document.addEventListener("change",e=>{const id=e.target.id;if(id=="flper"){V.fp=e.target.value}else if(id=="flm"){V.fm=e.target.value}else if(id=="fltp"){V.ftp=e.target.value}else if(id=="flg"){V.fg=e.target.value}else return;draw();const h=$("flh");if(h)h.scrollIntoView({block:"start"})});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-flg],[data-fle]");if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.flg!=null)flLista(b.dataset.flg);else{const d=document.getElementById("fldlg");if(d)d.close();taskForm(S.tasks.find(x=>x.id==b.dataset.fle))}},true);
