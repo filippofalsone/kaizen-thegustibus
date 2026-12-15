@@ -13,7 +13,7 @@ async function backup(btn){if(!(isAdm())){toast("Solo gli amministratori possono
 btn.disabled=true;const old=btn.textContent;btn.textContent="Preparazione…";
 try{await busy;
 /* tabelle in ordine di dipendenza; chiavi per "on conflict" */
-const T=["people","impostazioni","categorie","raci","capacita","stories","tasks","allegati","retros","storico"],TRG=["people","stories","tasks","retros"],K={people:["name"],categorie:["id"],raci:["categoria","persona"],capacita:["persona","retro"],impostazioni:["chiave"],allegati:["id"],stories:["id"],tasks:["id"],retros:["day"],storico:["id"]},D={},MISS=[];
+const T=["people","impostazioni","categorie","raci","capacita","stories","tasks","allegati","appuntamenti","retros","storico"],TRG=["people","stories","tasks","retros"],K={people:["name"],categorie:["id"],raci:["categoria","persona"],capacita:["persona","retro"],impostazioni:["chiave"],allegati:["id"],appuntamenti:["id"],stories:["id"],tasks:["id"],retros:["day"],storico:["id"]},D={},MISS=[];
 for(const tb of T){let out=[];try{for(let f=0;;f+=1000){let q=sb.from(tb).select("*");K[tb].forEach(k=>{q=q.order(k)});const{data,error}=await q.range(f,f+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break}}catch(e){if(tb=="categorie"||tb=="raci"||tb=="capacita"||tb=="allegati"||tb=="impostazioni"){MISS.push(tb);out=[]}else throw e}D[tb]=out}
 const q=v=>v===null||v===undefined?"null":Array.isArray(v)?(v.length?"array["+v.map(x=>q(String(x))).join(",")+"]::text[]":"'{}'::text[]"):typeof v=="number"||typeof v=="boolean"?String(v):typeof v=="object"?"'"+JSON.stringify(v).replace(/'/g,"''")+"'::jsonb":"'"+String(v).replace(/'/g,"''")+"'";
 const now=new Date(),tot=T.map(t=>D[t].length).reduce((x,y)=>x+y,0);
