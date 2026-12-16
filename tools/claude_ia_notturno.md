@@ -31,7 +31,7 @@ Si propone una descrizione **solo** se il testo non rispetta la traccia. Le rego
 del controllo nell'app (`app/js/0985_controllo_descrizione.js`):
 
 - vuoto, oppure meno di 60 caratteri escluse le etichette della traccia;
-- manca una delle tre parti, o una parte è senza risposta:
+- manca una delle tre parti, o una parte è senza risposta (una domanda vale se è scritta con i due punti, `Perché:`, oppure con il punto di domanda, `Perché?`, anche con la risposta a capo):
   - sotto-task: **Perché** · **Che cosa fare** · **Quando è finito** (accettato anche "È finito quando");
   - storia: **Perché** · **Che cosa vogliamo ottenere** · **Che cosa sarà diverso** (accettato anche "Sarà diverso perché");
 - nei sotto-task, "Che cosa fare" non inizia con un verbo all'infinito.

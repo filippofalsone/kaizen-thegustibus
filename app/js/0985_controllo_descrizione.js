@@ -5,12 +5,15 @@
    "Completa con la traccia" oppure "Salva comunque". Nessun dato esce dall'app. */
 const DSC_MIN=60;
 const DSC_PARTI={
-  task:[{nome:"Perché",re:/perch[eé]\s*\??\s*:/i},{nome:"Che cosa fare",re:/che\s+cosa\s+fare\s*\??\s*:|cosa\s+fare\s*\??\s*:/i},{nome:"Quando è finito",re:/quando\s+[eè]\s+finit[oa]\s*\??\s*:|[eè]\s+finit[oa]\s+quando\s*\??\s*:/i}],
-  story:[{nome:"Perché",re:/perch[eé]\s*\??\s*:/i},{nome:"Che cosa vogliamo ottenere",re:/che\s+cosa\s+vogliamo\s+ottenere\s*\??\s*:|cosa\s+vogliamo\s+ottenere\s*\??\s*:/i},{nome:"Che cosa sarà diverso",re:/sar[aà]\s+diverso\s+perch[eé]\s*\??\s*:|che\s+cosa\s+sar[aà]\s+diverso\s*\??\s*:|cosa\s+sar[aà]\s+diverso\s*\??\s*:/i}]};
+  task:[{nome:"Perché",re:/perch[eé]\s*(?:\?\s*:?|:)/i},{nome:"Che cosa fare",re:/che\s+cosa\s+fare\s*(?:\?\s*:?|:)|cosa\s+fare\s*(?:\?\s*:?|:)/i},{nome:"Quando è finito",re:/quando\s+[eè]\s+finit[oa]\s*(?:\?\s*:?|:)|[eè]\s+finit[oa]\s+quando\s*(?:\?\s*:?|:)/i}],
+  story:[{nome:"Perché",re:/perch[eé]\s*(?:\?\s*:?|:)/i},{nome:"Che cosa vogliamo ottenere",re:/che\s+cosa\s+vogliamo\s+ottenere\s*(?:\?\s*:?|:)|cosa\s+vogliamo\s+ottenere\s*(?:\?\s*:?|:)/i},{nome:"Che cosa sarà diverso",re:/sar[aà]\s+diverso\s+perch[eé]\s*(?:\?\s*:?|:)|che\s+cosa\s+sar[aà]\s+diverso\s*(?:\?\s*:?|:)|cosa\s+sar[aà]\s+diverso\s*(?:\?\s*:?|:)/i}]};
 /* testo scritto davvero, senza le etichette della traccia */
 function dscTesto(t,tipo){let r=String(t||"");DSC_PARTI[tipo].forEach(p=>{r=r.replace(new RegExp(p.re.source,"gi"),"")});Object.values(DS_Q).flat().forEach(q=>{r=r.split(q.trim()).join("")});return r.replace(/\s+/g," ").trim()}
 /* risposta scritta dopo un'etichetta, fino alla riga successiva */
-function dscRisposta(t,re){const m=String(t||"").match(new RegExp("(?:"+re.source+")([^\\n]*)","i"));return m?(m[1]||"").trim():null}
+function dscRisposta(t,re){const txt=String(t||""),m=txt.match(new RegExp("(?:"+re.source+")([^\\n]*)","i"));if(!m)return null;let r=(m[1]||"").trim();
+  /* risposta a capo: la riga successiva, se non è un'altra domanda */
+  if(!r.replace(/[\s:?]/g,"")){const dopo=txt.slice(m.index+m[0].length).split("\n").map(x=>x.trim()).filter(Boolean)[0]||"";const etich=Object.values(DSC_PARTI).flat().some(p=>p.re.test(dopo));r=etich?"":dopo}
+  return r}
 /* infinito (anche con pronome: farlo, sentirli) o "far" seguito da verbo */
 function dscVerbo(r){const w=(String(r||"").trim().split(/[\s,.;:]+/)[0]||"").toLowerCase().replace(/[^a-zàèéìòù']/g,"");
   return /^(far|fare|dire|porre|trarre|condurre|produrre|tradurre|ridurre|introdurre|comporre|proporre|disporre|predisporre)$/.test(w)||(/(are|ere|ire|rre)$/.test(w)||/(ar|er|ir|rr)(lo|la|li|le|ne|ci|si|gli|glielo|gliela|selo|sela)$/.test(w))&&w.length>3}
