@@ -23,6 +23,8 @@ with sync_playwright() as p:
         pg.goto(BASE+'index.html');pg.wait_for_timeout(1300);print(lab)
         pg.evaluate("V.tab='andamento';V.me=ME.name;draw()");pg.wait_for_timeout(200)
         ok(pg.eval_on_selector_all('.piabox [data-piav]','x=>x.length')==3,'Andamento: 3 proposte mie (non quella di un altro)')
+        al=pg.evaluate("""[...document.querySelectorAll('.piabox .piarow')].map(r=>{const d=r.querySelector('.piadt').getBoundingClientRect(),t=r.querySelector('.piatx').getBoundingClientRect(),g=r.querySelector('.piago').getBoundingClientRect();return[Math.round(d.left),Math.round(t.left),Math.round(g.right),d.right<=t.left+1]})""")
+        ok(len(al)==3 and len({a[0] for a in al})==1 and len({a[1] for a in al})==1 and len({a[2] for a in al})==1 and all(a[3] for a in al),'righe allineate: data a sinistra, titolo e Confronta in colonna')
         ok('✨' in pg.inner_text('#tabs') or pg.evaluate("piaMie().length")==3,'conteggio nel menu')
         # usa la proposta
         pg.click('.piabox [data-piav]');pg.wait_for_timeout(200)

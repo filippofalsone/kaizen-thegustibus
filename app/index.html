@@ -400,6 +400,9 @@ table.raci tr[hidden]{display:none}
 
 /* v2.15 proposte di Claude IA */
 .piabox{border-left:4px solid #7c3aed}.piabox .nvrow{cursor:pointer}.piago{font-size:12px;color:#7c3aed;white-space:nowrap;font-weight:600}
+/* v2.15.1 righe allineate: data e ora a sinistra in colonna fissa */
+.piabox .piarow{justify-content:flex-start;align-items:baseline;padding-right:0!important}.piadt{flex:0 0 7.5em;font-variant-numeric:tabular-nums}.piatx{flex:1 1 auto;min-width:0}.piarow .piago{flex:0 0 auto;margin-left:auto}
+@media(max-width:560px){.piadt{flex-basis:6.8em}}
 .piacampo{margin:6px 0 0;padding:7px 10px;border-radius:8px;background:rgba(124,58,237,.08);font-size:13px}.piacampo.fatto{background:var(--soft)}
 .piacmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.piah{font-size:12px;font-weight:600;margin-bottom:4px}
 .piat{white-space:pre-line;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.45;max-height:42vh;overflow:auto}

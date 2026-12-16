@@ -16,7 +16,7 @@ const PIA_STATO={usata:"proposta usata",modificata:"proposta modificata e usata"
 /* riquadro in Andamento */
 function piaDash(){const L=piaMie();if(!L.length)return"";
   return`<div class="nvbox piabox"><div class="pmh"><b>✨ Claude IA ha proposto ${L.length==1?"una descrizione":L.length+" descrizioni"}</b><span class="off">Ogni notte Claude IA legge le descrizioni che non seguono la traccia (Perché · Che cosa fare · Quando è finito) e propone come scriverle. Tocca una riga per confrontare e scegliere.</span></div>
-${L.slice(0,15).map(p=>`<div class="nvrow" data-piav="${esc(p.id)}"><span>✨ Proposta per ${p.tipo=="story"?"la storia":"il sotto-task"} <b>${esc(piaTit(p))}</b></span><small class="off">${new Date(p.creata_at).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small><span class="piago">Confronta ›</span></div>`).join("")}${L.length>15?`<p class="off" style="margin:6px 0 0">…e altre ${L.length-15}.</p>`:""}</div>`}
+${L.slice(0,15).map(p=>`<div class="nvrow piarow" data-piav="${esc(p.id)}"><small class="off piadt">${new Date(p.creata_at).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small><span class="piatx">✨ Proposta per ${p.tipo=="story"?"la storia":"il sotto-task"} <b>${esc(piaTit(p))}</b></span><span class="piago">Confronta ›</span></div>`).join("")}${L.length>15?`<p class="off" style="margin:6px 0 0">…e altre ${L.length-15}.</p>`:""}</div>`}
 
 /* campo "Claude IA" nel modulo */
 function piaCampo(tipo,x){if(!x||!x.id)return"";const p=piaDi(tipo,x.id);if(!p)return"";
