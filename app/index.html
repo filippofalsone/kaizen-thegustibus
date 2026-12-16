@@ -397,6 +397,15 @@ table.raci tr[hidden]{display:none}
 
 /* v2.14 controllo della descrizione */
 .dsclist{margin:0 0 4px;padding-left:20px}.dsclist li{margin:3px 0}
+
+/* v2.15 proposte di Claude IA */
+.piabox{border-left:4px solid #7c3aed}.piabox .nvrow{cursor:pointer}.piago{font-size:12px;color:#7c3aed;white-space:nowrap;font-weight:600}
+.piacampo{margin:6px 0 0;padding:7px 10px;border-radius:8px;background:rgba(124,58,237,.08);font-size:13px}.piacampo.fatto{background:var(--soft)}
+.piacmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.piah{font-size:12px;font-weight:600;margin-bottom:4px}
+.piat{white-space:pre-line;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.45;max-height:42vh;overflow:auto}
+.piap{background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.25)}
+.piadlg .acts{flex-wrap:wrap}
+@media(max-width:600px){.piacmp{grid-template-columns:1fr}.piat{max-height:28vh}}
 </style>
 </head>
 <body>
@@ -430,6 +439,7 @@ table.raci tr[hidden]{display:none}
 <script src="js/098_flusso.js?v=2.12"></script>
 <script src="js/099_appuntamenti.js?v=2.12"></script>
 <script src="js/0985_controllo_descrizione.js?v=2.13.2"></script>
+<script src="js/0986_proposte_ia.js?v=2.13.2"></script>
 <script src="js/095_chiusura.js?v=2.12"></script>
 <script src="js/10_avvio.js?v=2.12"></script>
 </body>

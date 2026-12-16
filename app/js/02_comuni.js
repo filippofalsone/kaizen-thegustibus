@@ -24,7 +24,7 @@ const V={tab:"plan",me:"Manuel",amb:"mie",per:"next",sta:"aperta",sAmb:"mie",ope
 try{Object.assign(V,JSON.parse(localStorage.getItem(KEY+"-view"))||{})}catch(e){}
 const keepV=()=>{try{localStorage.setItem(KEY+"-view",JSON.stringify({tab:V.tab,me:V.me,amb:V.amb,per:V.per,sta:V.sta,sAmb:V.sAmb,gPh:V.gPh,gEnd:V.gEnd,gWho:V.gWho,ptab:V.ptab,su:V.su}))}catch(e){}};
 const $=id=>document.getElementById(id);
-function tabs(){$("tabs").innerHTML=[["andamento","Andamento"+(()=>{const n=novita().length;return n?` <span class="nvb">${n}</span>`:""})()],["plan","Kaizen Plan"],["storie","Storie"],["gantt","Gantt"],["retro","Retrospettive"],["persone","Team"]].map(t=>`<button type="button" class="tab${V.tab==t[0]?" on":""}" data-t="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join("");
+function tabs(){$("tabs").innerHTML=[["andamento","Andamento"+(()=>{const n=novita().length+(typeof piaMie=="function"?piaMie().length:0);return n?` <span class="nvb">${n}</span>`:""})()],["plan","Kaizen Plan"],["storie","Storie"],["gantt","Gantt"],["retro","Retrospettive"],["persone","Team"]].map(t=>`<button type="button" class="tab${V.tab==t[0]?" on":""}" data-t="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join("");
 $("me").innerHTML=active().map(n=>`<option${n==V.me?" selected":""}>${esc(n)}</option>`).join("");if(!active().includes(V.me)){V.me=active()[0]||""}
 const adm=isAdm(),lab=document.querySelector(".who span");if(!adm&&ME){V.me=ME.name;$("me").innerHTML=`<option selected>${esc(ME.name)}</option>`}$("me").disabled=!adm;$("me").title=adm?"Solo per gli amministratori: vedi l'app come un'altra persona":"";if(lab)lab.textContent=adm?"Stai guardando come":"Utente"}
 const itF=x=>x?x.slice(8,10)+"/"+x.slice(5,7)+"/"+x.slice(0,4):"";

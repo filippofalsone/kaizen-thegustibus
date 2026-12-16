@@ -60,7 +60,7 @@ const tps=["Pianificata","Ordinaria","Straordinaria","Imprevisto","In valutazion
 const mgCell=k=>{const o=DR[k];if(!o)return"<td class=\"n\">—</td>";const n=cnt(o);return`<td class="n"><button type="button" class="mgn${n?"":" z"}" data-dr="${esc(k)}" title="Apri l'elenco">${n} ›</button></td>`};
 const mgSec=`<h2 class="rh2" id="mgh">Attività migliorabili</h2><div class="scroll"><table class="mgtab"><thead><tr><th></th><th style="text-align:right">Ciclo in corso</th><th style="text-align:right">Ultimo ciclo${lr?" ("+it(lr)+")":""}</th><th style="text-align:right">Tutto il periodo</th></tr></thead><tbody><tr><td>Le mie</td>${mgCell("mg:mie:next")}${mgCell("mg:mie:"+lr)}${mgCell("mg:mie:all")}</tr>${isAdm()?`<tr><td>Tutta la squadra</td>${mgCell("mg:team:next")}${mgCell("mg:team:"+lr)}${mgCell("mg:team:all")}</tr>`:""}</tbody></table></div><p class="note" style="margin-top:4px">Attività chiuse e segnate come migliorabili al momento della chiusura. Tocca un numero per vedere l'elenco.</p>`;
 const nScad=cnt(DR.scadute),nFare=cnt(DR.dafare),nChiuse=cnt(DR.chiuse);
-$("body").innerHTML=`<div class="dash">${typeof alAvviso=="function"?alAvviso():""}${nvBox}
+$("body").innerHTML=`<div class="dash">${typeof alAvviso=="function"?alAvviso():""}${me==(ME&&ME.name)&&typeof piaDash=="function"?piaDash():""}${nvBox}
 <div class="kpis kpi4">
 ${tile("dafare",nFare,"da fare entro il "+itY(nr))}
 ${tile("scadute",nScad,"scadute ancora aperte"+(avgSc!=null?" · media "+fmt(avgSc):""),nScad?"bad":"")}
