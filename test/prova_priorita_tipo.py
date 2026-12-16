@@ -16,7 +16,7 @@ with sync_playwright() as p:
         pg.evaluate("ME.is_admin=true;V.statOpen=true;V.tab='andamento';V.fp='3';draw()");pg.wait_for_timeout(200)
         tid=pg.evaluate("S.tasks.find(t=>t.status=='aperta'&&t.story&&t.tipo=='Pianificata'&&t.prio!='Alta'&&t.categoria).id")
         pg.evaluate(f"taskForm(S.tasks.find(x=>x.id=='{tid}'))");pg.wait_for_timeout(200)
-        pg.select_option('#dlg #fp','Alta');pg.wait_for_timeout(300)
+        pg.select_option('#dlg #fp','Alta');pg.evaluate('''$("fn").value="Perché: verificare che priorità e tipo si salvino bene.\\nChe cosa fare: Salvare il sotto-task dalla scheda Andamento.\\nÈ finito quando: priorità e tipo restano quelli scelti."''');pg.wait_for_timeout(300)
         print(path,'dialog ancora aperto:',pg.evaluate("$('dlg').open"),'V.fp:',pg.evaluate("V.fp"))
         pg.click('#dlg button.btn.p');pg.wait_for_timeout(400)
         r=pg.evaluate(f"(t=>[t.prio,t.tipo])(S.tasks.find(x=>x.id=='{tid}'))");print(' salvato:',r,'(atteso Alta, Pianificata)');print(' ERRORI',errs)
