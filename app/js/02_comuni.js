@@ -82,7 +82,13 @@ return `<div class="card ${t.status}${late?" late":""}"><button type="button" cl
 const norm=x=>(x||"").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const hit=(t,q)=>{const st=S.stories.find(x=>x.id==t.story);const h=norm([t.desc,t.note,t.story,st&&st.title,t.sigla,t.categoria,t.owner,(t.members||[]).join(" "),t.origin].join(" "));return norm(q).split(/\s+/).filter(Boolean).every(w=>h.includes(w))};
 const SEENK=()=>"kz-seen-"+(ME?ME.name:"");
-function seenAt(){try{const v=localStorage.getItem(SEENK());if(v)return v;const d=new Date(Date.now()-3*864e5).toISOString();localStorage.setItem(SEENK(),d);return d}catch(e){return new Date(Date.now()-3*864e5).toISOString()}}
+/* da quando contare le novità: il più recente tra questo dispositivo e il database (v2.13.2), così è uguale su iPhone, Android e computer */
+const isoN=x=>{try{const d=new Date(x);return isNaN(d)?null:d.toISOString()}catch(e){return null}};
+function seenAt(){let loc=null;try{loc=isoN(localStorage.getItem(SEENK()))}catch(e){}const db=S&&S.nv?isoN(S.nv):null;
+  let v=[loc,db].filter(Boolean).sort().pop()||new Date(Date.now()-3*864e5).toISOString();
+  try{localStorage.setItem(SEENK(),v)}catch(e){}
+  if(S&&ME&&ME.email&&!S._nvSync&&(!db||db<v)){S._nvSync=1;S.nv=v;if(typeof nvSalva=="function")nvSalva(v)}
+  return v}
 function novita(){if(!ME)return[];const since=seenAt(),em=(ME.email||"").toLowerCase(),who=x=>{const p=S.people.find(p=>(p.email||"").toLowerCase()==(x||"").toLowerCase());return p?p.name:(x||"").split("@")[0]};
 const mine=x=>x.owner==ME.name||(x.members||[]).includes(ME.name);const by=x=>x.updated_by&&x.updated_by.toLowerCase()!=em&&x.updated_at&&x.updated_at>since;
 const out=[],sd=since.slice(0,10),meEm=String(ME.email||"").toLowerCase(),pubAltri=x=>isAdm()&&x.creato_da&&String(x.creato_da).toLowerCase()==meEm&&!x.bozza&&x.pubblica_dal&&nuovo(x)&&x.updated_by&&String(x.updated_by).toLowerCase()!=meEm,nuovo=x=>x.pubblica_dal>sd||(x.pubblica_dal==sd&&!!x.updated_at&&x.updated_at>since),pub=x=>!isAdm()&&x.pubblica_dal&&x.pubblica_dal<=TODAY&&nuovo(x)&&!isDraft(x);

@@ -11,7 +11,7 @@ else if(b.id=="pmadd"){pmAdd()}
 else if(d.pmconv){const t=(S.pm||[]).find(x=>x.id==d.pmconv);if(t)taskForm(null,"",{desc:t.desc,due:t.due,done:()=>{t.status="annullata";t.note=((t.note||"")+" [trasformato in sotto-task "+TODAY+"]").trim()}})}
 else if(d.pmdel){const t=(S.pm||[]).find(x=>x.id==d.pmdel);if(t){if(b.dataset.c){t.status="annullata";save();draw();toast("Promemoria tolto.")}else{b.dataset.c=1;b.textContent="Conferma"}}}
 else if(b.id=="accre"){ACC=null;draw()}
-else if(b.id=="nvok"){const tutte=novita();try{localStorage.setItem(SEENK(),new Date().toISOString())}catch(e){}if(typeof letSegna=="function")letSegna(tutte.map(o=>({k:o.k,id:o.id})));draw()}
+else if(b.id=="nvok"){const tutte=novita(),ora=new Date().toISOString();try{localStorage.setItem(SEENK(),ora)}catch(e){}if(S){S.nv=ora;if(typeof nvSalva=="function")nvSalva(ora)}if(typeof letSegna=="function")letSegna(tutte.map(o=>({k:o.k,id:o.id})));draw()}
 else if(b.id=="bkgo"){backup(b)}
 else if(b.id=="sqx"){V.sq="";draw();$("sq").focus()}
 else if(b.id=="qx"){V.q="";if(V.sta=="tutte")V.sta="aperta";draw();$("q").focus()}

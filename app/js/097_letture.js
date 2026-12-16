@@ -25,3 +25,7 @@ async function getLet(){try{const out=[];for(let f=0;;f+=1000){const{data,error}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-nvr]");
   if(b){e.preventDefault();e.stopPropagation();const[k,id]=[b.dataset.nvr.slice(0,1),b.dataset.nvr.slice(2)];const row=b.closest(".nvrow");if(row)row.classList.add("nvgone");letSegna([{k,id}]).then(()=>setTimeout(draw,250));return}
   const r=e.target.closest&&e.target.closest(".nvrow");if(r){const id=r.dataset.sedit||r.dataset.edit;if(id)letSegna([{k:r.dataset.sedit?"s":"t",id}])}},true);
+
+/* v2.13.2 – momento "novità viste fino a qui", salvato per persona nel database: uguale su tutti i dispositivi */
+async function getNV(){try{const{data,error}=await sb.from("novita_viste").select("visto_at").maybeSingle();if(error)return null;return data?data.visto_at:null}catch(e){return null}}
+async function nvSalva(iso){if(!ME||!ME.email)return;try{const r=await sb.from("novita_viste").upsert({persona:String(ME.email).toLowerCase(),visto_at:iso},{onConflict:"persona"});if(r&&r.error)console.warn("novità viste non salvate",r.error.message)}catch(e){}}
