@@ -59,6 +59,21 @@ function raciMappaBox(r){if(!isAdm()||!(S.raci||[]).some(x=>x.lettera!="A"))retu
   const fattiTot=Object.values(X.fatti).reduce((s,n)=>s+n,0);
   return h3+`<p class="note" style="margin-top:0">Stessa lettura di «Chi ha coinvolto chi», ma con le regole della Matrice RACI approvata: righe = responsabile del sotto-task, colonne = chi avrebbe dovuto coinvolgere (R, A, C o I della riga della Matrice). Contano solo i sotto-task del ciclo con un'attività della Matrice che ha R, C o I. Il numero piccolo dice in quanti lo ha fatto davvero; in rosso le coppie in cui è successo meno della metà delle volte.</p>
 <div class="scroll"><table class="mx mxr"><thead><tr><th class="mr">doveva coinvolgere ↓</th>${C0.map(c=>`<th class="mc" title="${esc(c)}"><span>${esc(ab(c))}</span></th>`).join("")}<th class="mc"><span>totale</span></th></tr></thead><tbody>
-${R0.map(rw=>`<tr><th class="mr">${esc(rw)}</th>${C0.map(c=>{const k=rw+"|"+c,n=X.coppie[k]||0,f=X.fatti[k]||0;if(rw==c)return'<td class="me"></td>';if(!n)return'<td class="z">·</td>';const al=0.14+0.86*n/mx;return`<td title="Secondo la Matrice ${esc(rw)} doveva coinvolgere ${esc(c)} in ${n} sotto-task; lo ha fatto in ${f}" style="background:rgba(22,163,74,${al.toFixed(2)});color:${al>0.55?"#fff":"var(--ink)"}">${n}<small class="mxf${f*2<n?" low":""}">${f}</small></td>`}).join("")}<td class="tt">${X.da[rw]}</td></tr>`).join("")}
+${R0.map(rw=>`<tr><th class="mr">${esc(rw)}</th>${C0.map(c=>{const k=rw+"|"+c,n=X.coppie[k]||0,f=X.fatti[k]||0;if(rw==c)return'<td class="me"></td>';if(!n)return'<td class="z">·</td>';const al=0.14+0.86*n/mx;return`<td class="mxc" data-mx="g" data-mxr="${esc(r)}" data-mxa="${esc(rw)}" data-mxb="${esc(c)}" title="Secondo la Matrice ${esc(rw)} doveva coinvolgere ${esc(c)} in ${n} sotto-task; lo ha fatto in ${f} · tocca per vederli" style="background:rgba(22,163,74,${al.toFixed(2)});color:${al>0.55?"#fff":"var(--ink)"}">${n}<small class="mxf${f*2<n?" low":""}">${f}</small></td>`}).join("")}<td class="tt">${X.da[rw]}</td></tr>`).join("")}
 <tr><th class="mr off">da coinvolgere in</th>${C0.map(c=>`<td class="tt">${X.a[c]}</td>`).join("")}<td class="tt">${tot}</td></tr></tbody></table></div>
 <p class="note">Coinvolgimenti previsti dalla Matrice: ${tot}; fatti davvero: ${fattiTot} (${rcPct(fattiTot,tot)}).</p>`}
+
+/* ---------- v2.17 · toccando un quadrato delle due tabelle si vedono i sotto-task ---------- */
+const RC_LET={A:"referente (A)",R:"esegue (R)",C:"da consultare (C)",I:"da informare (I)"};
+function mxLista(kind,r,a,b){let d=document.getElementById("mxdlg");if(!d){d=document.createElement("dialog");d.id="mxdlg";d.className="aldlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
+  const T=S.tasks.filter(t=>nelCiclo(t,r)&&t.owner==a);let L,tit,sub;
+  if(kind=="b"){L=T.filter(t=>(t.members||[]).includes(b)).map(t=>({t,ok:true}));tit=`${a} ha coinvolto ${b}`;sub=`${L.length} sotto-task del ciclo della retro del ${itY(r)}`}
+  else{L=T.map(rcTask).filter(x=>x&&b in x.L).map(x=>({t:x.t,ok:x.inv.has(b),l:x.L[b],c:x.c}));const f=L.filter(x=>x.ok).length;
+    tit=`${a} doveva coinvolgere ${b}`;sub=`Secondo la Matrice RACI · ${L.length} sotto-task del ciclo della retro del ${itY(r)} · coinvolto in ${f}`;
+    L.sort((x,y)=>(x.ok?1:0)-(y.ok?1:0)||(y.t.created_at||"").localeCompare(x.t.created_at||""))}
+  d.innerHTML=`<h3>${esc(tit)}</h3><p class="off" style="margin:0 0 6px">${esc(sub)}</p>
+<ul class="fllist mxlist">${L.map(x=>`<li>${kind=="g"?`<span class="mxok${x.ok?"":" no"}" title="${x.ok?"coinvolto":"non coinvolto"}">${x.ok?"✓":"✗"}</span> `:""}<button type="button" class="allink" data-mxe="${esc(x.t.id)}">${esc(x.t.desc)}</button><span class="off"> · ${esc(x.t.status=="fatta"?"fatta "+itW(x.t.done):x.t.due?"entro "+it(x.t.due):"aperta")}${kind=="g"?" · "+esc(x.c.nome)+" · "+esc(b)+" "+RC_LET[x.l]:""}</span></li>`).join("")||'<li class="off">Nessun sotto-task.</li>'}</ul>
+<div class="acts"><button type="button" class="btn p" id="mxx">Chiudi</button></div>`;
+  d.showModal();$("mxx").onclick=()=>d.close()}
+document.addEventListener("click",e=>{const c=e.target.closest("td[data-mx]");if(c){mxLista(c.dataset.mx,c.dataset.mxr,c.dataset.mxa,c.dataset.mxb);return}
+  const b=e.target.closest("[data-mxe]");if(!b)return;e.preventDefault();e.stopPropagation();const d=document.getElementById("mxdlg");if(d)d.close();const t=S.tasks.find(x=>x.id==b.dataset.mxe);if(t)taskForm(t)},true);
