@@ -21,7 +21,7 @@ else if(b.id=="rlgo"){relDownload(V.rc,$("rlw").value)}
 else if(b.id=="xpgo"){const v=$("xp").value;xpDownload(V.rc,v=="__me"?ME.name:v)}
 else if(d.edit)taskForm(S.tasks.find(x=>x.id==d.edit));else if(d.sedit)storyForm(st(d.sedit));else if(d.newfor)taskForm(null,d.newfor);
 else if(d.tog){V.open[d.tog]=!V.open[d.tog];draw()}else if(d.pedit!=null)personForm(+d.pedit);else if(d.rdel){S.retros=S.retros.filter(r=>r!=d.rdel);save();draw()}
-else if(d.pk){b.classList.toggle("on")}});
+else if(d.pk){if(b.classList.contains("lk")){toast("Lo richiede la Matrice RACI per questa attività: per toglierlo cambia la categoria.");return}b.classList.toggle("on")}});
 document.addEventListener("change",e=>{if(e.target.id=="per"){V.per=e.target.value;draw()}if(e.target.id=="mgf"){V.mg=e.target.value;if(V.mg){V.per="all";V.sta="fatta";V.q=""}draw()}if(e.target.id=="gEnd"){V.gEnd=e.target.value;draw()}if(e.target.id=="rc"){V.rc=e.target.value;draw()}if(e.target.id=="ord"){V.ord=e.target.value;draw()}if(e.target.id=="tc"){V.tc=e.target.value;draw()}if(e.target.id=="tpf"){V.tp=e.target.value;draw()}if(e.target.id=="sbyc"){V.sOrd=e.target.checked?"rec":"code";draw()}if(e.target.id=="byc"){V.ord=e.target.checked?"rec":"asc";draw()}if(e.target.id=="xp"){V.xp=e.target.value}});
 /* ---------- Accesso ---------- */
 const LB=()=>$("lbody");

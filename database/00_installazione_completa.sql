@@ -1,9 +1,9 @@
 -- =====================================================================
---  KAIZEN THE GUSTIBUS – INSTALLAZIONE COMPLETA DEL DATABASE (versione 2.17)
+--  KAIZEN THE GUSTIBUS – INSTALLAZIONE COMPLETA DEL DATABASE (versione 2.18)
 --  Un solo script per creare da zero un database identico a quello in uso:
 --  tabelle, regole di accesso (RLS), controlli, storico, categorie RACI.
 --  Riunisce, nell'ordine in cui sono stati applicati, gli script 01, 04,
---  05, 06, 07, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23 e 24 (gli script 02, 03 e 08 sono
+--  05, 06, 07, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24 e 25 (gli script 02, 03 e 08 sono
 --  solo dati e non servono per un database nuovo).
 --
 --  Come si usa (progetto Supabase nuovo):
@@ -1398,6 +1398,20 @@ on conflict (categoria, persona) do update
   where public.raci.lettera <> 'A';
 
 drop table if exists _raci_rci;
+
+
+-- #####################################################################
+-- >>> da 25_persone_informate.sql
+-- #####################################################################
+-- =====================================================================
+--  25 – Persone informate nei sotto-task (versione 2.18)
+--  Chi la Matrice RACI indica come "da informare" (I) non entra tra le
+--  persone coinvolte: finisce nell'elenco "informati" del sotto-task.
+--  Riceve gli avvisi, ma il sotto-task non entra nei suoi elenchi.
+--  Si può rieseguire.
+-- =====================================================================
+alter table public.tasks add column if not exists informati text[] not null default '{}';
+comment on column public.tasks.informati is 'Persone da informare (lettera I della Matrice RACI): ricevono gli avvisi, il sotto-task non è tra i loro';
 
 
 -- #####################################################################

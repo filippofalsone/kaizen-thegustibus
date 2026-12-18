@@ -410,6 +410,10 @@ table.raci tr[hidden]{display:none}
 .rctab td.n{white-space:nowrap}.rclist li{cursor:pointer;line-height:1.45}.rcm{color:#b45309;font-size:13px}.rci{color:#2563eb;font-size:13px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rcm{color:#fbbf24}:root:not([data-theme=light]) .rci{color:#93c5fd}}:root[data-theme=dark] .rcm{color:#fbbf24}:root[data-theme=dark] .rci{color:#93c5fd}
 table.raci td.rcx{font-size:13px;color:var(--mut)}table.raci td.rcx b{font-weight:600;color:var(--ink)}
+/* v2.18 coinvolgimento automatico dalla Matrice RACI */
+.pick button.lk::after{content:" 🔒";font-size:11px}.pick button.fm{background:#ea580c!important;color:#fff!important;border-color:#ea580c!important}.meta.ppl span.fm{box-shadow:inset 0 0 0 2px #fb923c}.fmleg{background:#ea580c;color:#fff;border:1px solid #ea580c;border-radius:8px;padding:0 6px}
+.meta.ppl span.inf{background:transparent;border:1px dashed var(--line);color:var(--mut)}.nvinfh{margin:10px 0 4px;padding-top:8px;border-top:1px solid var(--line);font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fmleg{background:#431407!important;color:#fdba74!important;border-color:#9a3412!important}}:root[data-theme=dark] .fmleg{background:#431407!important;color:#fdba74!important;border-color:#9a3412!important}
 .mx td.mxc{cursor:pointer}.mx td.mxc:hover{outline:2px solid var(--acc);outline-offset:-1px}.mxok{display:inline-block;width:1.2em;text-align:center;font-weight:700;color:var(--ok)}.mxok.no{color:#c62828}.mxlist li{margin:4px 0}
 .mxr td small.mxf{display:block;font-size:10px;line-height:1;opacity:.85;margin-top:1px}.mxr td small.mxf.low{color:#b91c1c;font-weight:700;opacity:1}.mxr td[style*="color:#fff"] small.mxf.low{color:#fee2e2}
 .piacampo{margin:6px 0 0;padding:7px 10px;border-radius:8px;background:rgba(124,58,237,.08);font-size:13px}.piacampo.fatto{background:var(--soft)}
@@ -453,6 +457,7 @@ table.raci td.rcx{font-size:13px;color:var(--mut)}table.raci td.rcx b{font-weigh
 <script src="js/0985_controllo_descrizione.js?v=2.13.2"></script>
 <script src="js/0986_proposte_ia.js?v=2.13.2"></script>
 <script src="js/0987_raci_coinv.js?v=2.13.2"></script>
+<script src="js/0988_raci_auto.js?v=2.13.2"></script>
 <script src="js/095_chiusura.js?v=2.12"></script>
 <script src="js/10_avvio.js?v=2.12"></script>
 </body>

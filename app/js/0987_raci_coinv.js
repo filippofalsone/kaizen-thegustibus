@@ -17,11 +17,14 @@ function rcPer(){const rs=R(),nr=nextR(),lr=lastR(),p=V.rcp||"all";
 function rcTask(t){const c=catDi(t.categoria);if(!c||!rcPiena(c.id))return null;
   const L={};(S.raci||[]).filter(x=>x.categoria==c.id).forEach(x=>{L[x.persona]=x.lettera});
   const inv=new Set([t.owner].concat(t.members||[]).filter(n=>n&&n!="Tutti"));
+  /* v2.18: conta anche chi è nella storia (responsabile e persone) e, per le I, chi è tra le persone informate */
+  const s=t.story?st(t.story):null,sto=new Set(s?[s.owner].concat(s.members||[]).filter(n=>n&&n!="Tutti"):[]),infm=new Set(t.informati||[]);
+  const okC=p=>inv.has(p)||sto.has(p),okI=p=>okC(p)||infm.has(p),ok=p=>L[p]=="I"?okI(p):okC(p);
   const dev=Object.keys(L).filter(p=>L[p]!="I"),inf=Object.keys(L).filter(p=>L[p]=="I");
-  return{t,c,L,inv,mancaC:dev.filter(p=>!inv.has(p)),mancaI:inf.filter(p=>!inv.has(p)),fuori:[...inv].filter(p=>!(p in L)),dev,inf}}
+  return{t,c,L,inv,ok,mancaC:dev.filter(p=>!okC(p)),mancaI:inf.filter(p=>!okI(p)),fuori:[...inv].filter(p=>!(p in L)),dev,inf}}
 function rcDati(){const P=rcPer();const X=S.tasks.filter(t=>t.status!="annullata"&&t.created_at&&P.ok(t.created_at)).map(rcTask).filter(Boolean);
   const per={},area={};const pp=n=>per[n]=per[n]||{dev:0,devOk:0,inf:0,infOk:0,fuori:0};
-  X.forEach(x=>{x.dev.forEach(p=>{pp(p).dev++;if(x.inv.has(p))per[p].devOk++});x.inf.forEach(p=>{pp(p).inf++;if(x.inv.has(p))per[p].infOk++});x.fuori.forEach(p=>{pp(p).fuori++});
+  X.forEach(x=>{x.dev.forEach(p=>{pp(p).dev++;if(x.ok(p))per[p].devOk++});x.inf.forEach(p=>{pp(p).inf++;if(x.ok(p))per[p].infOk++});x.fuori.forEach(p=>{pp(p).fuori++});
     const a=area[x.c.area]=area[x.c.area]||{n:0,ok:0};a.n++;if(!x.mancaC.length&&!x.mancaI.length)a.ok++});
   const ok=X.filter(x=>!x.mancaC.length&&!x.mancaI.length).length,sum=k=>Object.values(per).reduce((s,v)=>s+v[k],0);
   return{P,X,per,area,ok,dev:sum("dev"),devOk:sum("devOk"),inf:sum("inf"),infOk:sum("infOk"),fuori:sum("fuori")}}
@@ -29,7 +32,7 @@ const rcPct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
 const rcCel=(a,b)=>b?`${a}/${b} <span class="off">· ${rcPct(a,b)}</span>`:'<span class="off">—</span>';
 function raciCoinvSec(){if(!isAdm()||!(S.raci||[]).some(x=>x.lettera!="A"))return"";const D=rcDati(),p=V.rcp||"all";
   const sel=`<div class="filters" style="padding:0 0 8px;border:0"><select id="rcper" aria-label="Periodo dei coinvolgimenti">${[["all","Tutto il periodo"],["cur","Ciclo in corso"],["last","Ultimo ciclo chiuso"],["3","Ultimi 3 cicli"]].map(o=>`<option value="${o[0]}"${p==o[0]?" selected":""}>${o[1]}</option>`).join("")}</select><span class="off" style="align-self:center">solo amministratori · sotto-task ${esc(D.P.lab)}</span></div>`;
-  const head=`<h2 class="rh2" id="rch">Coinvolgimenti e Matrice RACI</h2><p class="note" style="margin-top:0">Per ogni sotto-task con un'attività della Matrice RACI si confrontano le persone coinvolte (responsabile e partecipanti) con la riga della Matrice: chi esegue (R) o va consultato prima (C) dovrebbe essere coinvolto; chi va informato dopo (I) dovrebbe essere coinvolto per ricevere le notifiche. Contano solo le attività della Matrice che hanno R, C o I.</p>`;
+  const head=`<h2 class="rh2" id="rch">Coinvolgimenti e Matrice RACI</h2><p class="note" style="margin-top:0">Per ogni sotto-task con un'attività della Matrice RACI si confrontano le persone coinvolte con la riga della Matrice: chi esegue (R) o va consultato prima (C) dovrebbe essere coinvolto nel sotto-task o nella sua storia; chi va informato dopo (I) dovrebbe essere tra le persone informate, tra le coinvolte o nella storia. Contano solo le attività della Matrice che hanno R, C o I.</p>`;
   if(!D.X.length)return head+sel+`<p class="note">Nessun sotto-task con un'attività della Matrice in questo periodo.</p>`;
   const kpi=`<div class="rckpi"><div><b>${rcPct(D.ok,D.X.length)}</b><span>in regola</span><small>${D.ok} su ${D.X.length} sotto-task</small></div><div><b>${rcPct(D.devOk,D.dev)}</b><span>esecutori e consultati coinvolti</span><small>${D.devOk} su ${D.dev}</small></div><div><b>${rcPct(D.infOk,D.inf)}</b><span>da informare coinvolti</span><small>${D.infOk} su ${D.inf}</small></div><div><b>${D.fuori}</b><span>coinvolgimenti fuori matrice</span><small>persone non previste nella riga</small></div></div>`;
   const pr=Object.entries(D.per).sort((a,b)=>(b[1].dev-b[1].devOk+b[1].inf-b[1].infOk)-(a[1].dev-a[1].devOk+a[1].inf-a[1].infOk)||b[1].fuori-a[1].fuori||a[0].localeCompare(b[0],"it"));
@@ -48,7 +51,7 @@ document.addEventListener("click",e=>{if(e.target.id=="rcmore"){V.rcAll=true;dra
    il responsabile avrebbe dovuto coinvolgere tutte le persone della riga (R, A, C, I) diverse da lui. */
 function incrociRaci(r){const c={},fatti={},da={},a={};
   S.tasks.filter(t=>nelCiclo(t,r)).map(rcTask).filter(Boolean).forEach(x=>{const o=x.t.owner;if(!o||o=="Tutti")return;
-    Object.keys(x.L).forEach(p=>{if(p==o)return;const k=o+"|"+p;c[k]=(c[k]||0)+1;if(x.inv.has(p))fatti[k]=(fatti[k]||0)+1;da[o]=(da[o]||0)+1;a[p]=(a[p]||0)+1})});
+    Object.keys(x.L).forEach(p=>{if(p==o)return;const k=o+"|"+p;c[k]=(c[k]||0)+1;if(x.ok(p))fatti[k]=(fatti[k]||0)+1;da[o]=(da[o]||0)+1;a[p]=(a[p]||0)+1})});
   return{coppie:c,fatti,da,a}}
 function raciMappaBox(r){if(!isAdm()||!(S.raci||[]).some(x=>x.lettera!="A"))return"";const X=incrociRaci(r),H=incroci(r);
   const tot=Object.values(X.coppie).reduce((s,n)=>s+n,0);const h3=`<h3 class="rh">Chi avrebbe dovuto coinvolgere chi, secondo la Matrice RACI <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3>`;
@@ -68,7 +71,7 @@ const RC_LET={A:"referente (A)",R:"esegue (R)",C:"da consultare (C)",I:"da infor
 function mxLista(kind,r,a,b){let d=document.getElementById("mxdlg");if(!d){d=document.createElement("dialog");d.id="mxdlg";d.className="aldlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   const T=S.tasks.filter(t=>nelCiclo(t,r)&&t.owner==a);let L,tit,sub;
   if(kind=="b"){L=T.filter(t=>(t.members||[]).includes(b)).map(t=>({t,ok:true}));tit=`${a} ha coinvolto ${b}`;sub=`${L.length} sotto-task del ciclo della retro del ${itY(r)}`}
-  else{L=T.map(rcTask).filter(x=>x&&b in x.L).map(x=>({t:x.t,ok:x.inv.has(b),l:x.L[b],c:x.c}));const f=L.filter(x=>x.ok).length;
+  else{L=T.map(rcTask).filter(x=>x&&b in x.L).map(x=>({t:x.t,ok:x.ok(b),l:x.L[b],c:x.c}));const f=L.filter(x=>x.ok).length;
     tit=`${a} doveva coinvolgere ${b}`;sub=`Secondo la Matrice RACI · ${L.length} sotto-task del ciclo della retro del ${itY(r)} · coinvolto in ${f}`;
     L.sort((x,y)=>(x.ok?1:0)-(y.ok?1:0)||(y.t.created_at||"").localeCompare(x.t.created_at||""))}
   d.innerHTML=`<h3>${esc(tit)}</h3><p class="off" style="margin:0 0 6px">${esc(sub)}</p>

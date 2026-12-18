@@ -36,6 +36,7 @@ STORICO DEGLI AGGIORNAMENTI (già applicati a prova e produzione, solo archivio)
   22_novita_viste.sql         novità viste uguali su tutti i dispositivi (v2.13.2)
   23_proposte_ia.sql          proposte notturne di Claude IA per le descrizioni (v2.15)
   24_raci_completa.sql        Matrice RACI completa: R, C e I oltre al referente (v2.17); va rieseguito dopo aver creato le persone
+  25_persone_informate.sql    sotto-task: elenco delle persone informate (lettera I della Matrice RACI) (v2.18)
 
 REGOLE
   - Ogni modifica prima nel progetto di prova, poi in produzione.
