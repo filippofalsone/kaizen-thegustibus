@@ -405,6 +405,13 @@ table.raci tr[hidden]{display:none}
 @media(max-width:560px){.piadt{flex-basis:6.8em}}
 /* v2.16 filtro Solo con allegati nel Kaizen Plan */
 .alfl.on{background:var(--chipon);color:var(--ink);border-radius:8px;padding:2px 8px;font-weight:600}
+/* v2.17 Coinvolgimenti e Matrice RACI */
+.rckpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 12px}.rckpi>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.rckpi b{font-size:22px}.rckpi span{font-size:13px}.rckpi small{font-size:12px;color:var(--mut)}
+.rctab td.n{white-space:nowrap}.rclist li{cursor:pointer;line-height:1.45}.rcm{color:#b45309;font-size:13px}.rci{color:#2563eb;font-size:13px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rcm{color:#fbbf24}:root:not([data-theme=light]) .rci{color:#93c5fd}}:root[data-theme=dark] .rcm{color:#fbbf24}:root[data-theme=dark] .rci{color:#93c5fd}
+table.raci td.rcx{font-size:13px;color:var(--mut)}table.raci td.rcx b{font-weight:600;color:var(--ink)}
+.mxpair{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:flex-start}.mxpair>div{flex:1 1 440px;min-width:0}.mxpair .note{max-width:520px}
+.mxr td small.mxf{display:block;font-size:10px;line-height:1;opacity:.85;margin-top:1px}.mxr td small.mxf.low{color:#b91c1c;font-weight:700;opacity:1}.mxr td[style*="color:#fff"] small.mxf.low{color:#fee2e2}
 .piacampo{margin:6px 0 0;padding:7px 10px;border-radius:8px;background:rgba(124,58,237,.08);font-size:13px}.piacampo.fatto{background:var(--soft)}
 .piacmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.piah{font-size:12px;font-weight:600;margin-bottom:4px}
 .piat{white-space:pre-line;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:14px;line-height:1.45;max-height:42vh;overflow:auto}
@@ -445,6 +452,7 @@ table.raci tr[hidden]{display:none}
 <script src="js/099_appuntamenti.js?v=2.12"></script>
 <script src="js/0985_controllo_descrizione.js?v=2.13.2"></script>
 <script src="js/0986_proposte_ia.js?v=2.13.2"></script>
+<script src="js/0987_raci_coinv.js?v=2.13.2"></script>
 <script src="js/095_chiusura.js?v=2.12"></script>
 <script src="js/10_avvio.js?v=2.12"></script>
 </body>
