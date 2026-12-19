@@ -41,7 +41,7 @@ const TIPI=["Pianificata","Ordinaria","Straordinaria","Imprevisto","In valutazio
 const uniq=k=>[...new Set(S.tasks.map(t=>(t[k]||"").trim()).filter(v=>v&&v!="---"))].sort((a,b)=>a.localeCompare(b,"it"));
 const fmtMin=m=>{m=Math.round(+m||0);return m>=60?(Math.floor(m/60)+" h"+(m%60?" "+Math.round(m%60)+" min":"")):Math.round(m)+" min"};
 /* Elenco a tendina con la voce "Altro…" che apre un campo libero (funziona anche su iPhone, dove i suggerimenti non compaiono) */
-const SCALA_MIN=[1,5,10,15,30,45,60,90,120],PUNTI=[1,2,3,5,8,13],CAP_DEF=15;
+const SCALA_MIN=[1,5,10,15,30,45,60,90,120],PUNTI=[1,2,3,5,8,13];
 /* capacità in ore della persona per il ciclo che si chiude con la retro r: valore del ciclo, altrimenti l'ultimo fissato prima, altrimenti 15 */
 function capOf(p,r){const a=(S.cap||[]).filter(c=>c.persona==p&&c.retro<=r).sort((x,y)=>y.retro.localeCompare(x.retro));return a.length?+a[0].ore:capBase()}
 /* Matrice RACI: referente (lettera A) di una categoria, per nome */

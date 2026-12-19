@@ -1,18 +1,21 @@
-KAIZEN THE GUSTIBUS – SCRIPT DEL DATABASE (aggiornato alla v2.7)
+KAIZEN THE GUSTIBUS – SCRIPT DEL DATABASE (aggiornato alla v2.19)
 =================================================================
 
 Questa cartella NON va caricata sul sito.
 
 DATABASE NUOVO (da zero)
-  00_installazione_completa.sql   Crea tutto in un colpo: tabelle, regole di accesso,
-                                  controlli, storico, categorie RACI. Verificato: produce
-                                  esattamente la stessa struttura dei database di prova e
-                                  di produzione al 10/12/2026.
-  Dopo: inserire le persone, poi rieseguire la sezione finale
-  "MATRICE RACI – REFERENTI" dello stesso script.
+  00_installazione_completa.sql   Dalla v2.19 è scritto in forma unica: ogni tabella già
+                                  nella sua forma finale, poi funzioni, controlli, regole
+                                  di accesso, permessi, spazio file, le 45 attività e la
+                                  Matrice RACI di dicembre 2026. Verificato il 19/12/2026:
+                                  produce la stessa struttura del database di produzione
+                                  (prova automatica: test/prova_installazione_db.py).
+  Dopo: inserire le persone, poi rieseguire la sezione finale "MATRICE RACI"
+  dello stesso script (collega le lettere alle persone; non cambia quelle già presenti).
   Per ricaricare i dati: eseguire il backup scaricato dall'app (parti in ordine).
 
-STORICO DEGLI AGGIORNAMENTI (già applicati a prova e produzione, solo archivio)
+STORICO DEGLI AGGIORNAMENTI (già applicati a prova e produzione, solo archivio:
+non servono per un database nuovo, il file 00 contiene già il loro risultato)
   01_schema.sql               base
   02_dati_iniziali.sql        dati di partenza (dal foglio Excel) – NON nel repository: contiene dati veri del team
   03_ripristino_esempi.sql    dati di esempio
@@ -39,6 +42,7 @@ STORICO DEGLI AGGIORNAMENTI (già applicati a prova e produzione, solo archivio)
   25_persone_informate.sql    sotto-task: elenco delle persone informate (lettera I della Matrice RACI) (v2.18)
   26_raci_v2.sql              Matrice RACI versione 2: nuove attività, "Software" diventa "Software Gestionali in uso", tutte le lettere (v2.18); va rieseguito dopo aver creato le persone
   27_unifica_manutenzione.sql attività "Manuetenzione" (scritta male) unita in "Manutenzioni" (dic 2026)
+  28_allinea_permessi.sql     toglie permessi che l'app non usa (svuotare tabelle, collegamenti, controlli) (v2.19)
 
 REGOLE
   - Ogni modifica prima nel progetto di prova, poi in produzione.

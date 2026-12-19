@@ -131,6 +131,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-botto
 .vl.td{border-left:2px solid var(--late);opacity:.8}
 .vl small{position:absolute;top:4px;left:4px;font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink);background:var(--bg);padding:0 3px}
 .vl.td small{top:22px;color:var(--late)}
+.vl.dx small{left:auto;right:4px} /* v2.19: vicino al bordo destro la scritta va a sinistra della riga */
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:12px 2px}
 .leg i{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px}
 .colors{display:flex;gap:6px;flex-wrap:wrap}.colors button{width:30px;height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer}.colors button.on{border-color:var(--ink)}
@@ -201,7 +202,7 @@ html,body{height:auto}
 .pmbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:var(--card)}.pmh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.pmh .off{font-size:12px}.pmadd{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.pmadd #pmT{flex:1;min-width:180px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:var(--bg);color:var(--ink)}.pmadd #pmD{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.pmrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.pmt{flex:1;min-width:160px}.btn.sm{padding:6px 10px;font-size:13px;min-height:0}
 .pmrow.od{border-left:4px solid #c0392b;padding-left:10px;margin-left:-14px}.pmrow.od .pmt{color:#c0392b;font-weight:600}
 .who select:disabled{opacity:1;cursor:default;-webkit-appearance:none;appearance:none;background-image:none}
-.nvbox{border:1px solid var(--acc);border-left:5px solid var(--acc);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:var(--card)}.nvrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px}.nvrow:hover{background:var(--soft,transparent)}.nvrow small{white-space:nowrap}.nvb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d9822b;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px;margin-left:4px}
+.nvbox{border:1px solid var(--acc);border-left:5px solid var(--acc);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:var(--card)}.nvrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px}.nvrow:hover{background:var(--soft,transparent)}.nvrow small{white-space:nowrap;flex-shrink:0} /* v2.19: data e ora non vengono più schiacciate sotto il pulsante ✓ */.nvb{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#d9822b;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px;margin-left:4px}
 .warn-t{color:#d9822b;font-weight:600}
 .tptab .br{grid-template-columns:42px 1fr 44px}
 #mgf.on,#tpf.on{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent);font-weight:600}

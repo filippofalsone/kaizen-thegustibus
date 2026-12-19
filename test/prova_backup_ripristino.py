@@ -45,11 +45,10 @@ create function auth.jwt() returns jsonb language sql stable as $$ select coales
 create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
 create publication supabase_realtime; create table auth.users(id uuid primary key, email text, last_sign_in_at timestamptz, created_at timestamptz, email_confirmed_at timestamptz, confirmed_at timestamptz);
 grant usage on schema auth to anon, authenticated;`);
-await db.exec(fs.readFileSync('/tmp/storage_stub.sql','utf8'));await db.exec(fs.readFileSync('{DB}/00_installazione_completa.sql','utf8'));
+await db.exec(fs.readFileSync('{QUI}/storage_finto.sql','utf8'));await db.exec(fs.readFileSync('{DB}/00_installazione_completa.sql','utf8'));
 const P={json.dumps(parti)};
 for(let g=0;g<2;g++)for(const f of P){{try{{await db.exec(fs.readFileSync(f,'utf8'))}}catch(e){{console.log('ERRORE',f,e.message);process.exit(1)}}}}
 const r=(await db.query("select (select count(*) from storico) st,(select max(id) from storico) mx,(select count(*) from impostazioni) i,(select count(*) from allegati) a,(select count(*) from proposte_ia) p,(select count(*) from tasks) t")).rows[0];console.log(JSON.stringify(r));""")
-if not os.path.exists('/tmp/storage_stub.sql'): print('stub storage mancante: prova saltata');sys.exit(0)
 out=subprocess.run(['node',js],capture_output=True,text=True)
 print(' ',out.stdout.strip()[:300],out.stderr.strip()[:300])
 try: r=json.loads(out.stdout.strip().splitlines()[-1])

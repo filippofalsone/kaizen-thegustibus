@@ -3,7 +3,6 @@
    - chi esegue o va consultato (R, A, C) dovrebbe essere tra le persone coinvolte;
    - chi va informato (I) dovrebbe essere coinvolto, così riceve le notifiche;
    - chi è coinvolto ma non compare nella riga della Matrice è "fuori matrice". */
-const RC_NOMI={R:"Esegue (R)",C:"Consultati (C)",I:"Informati (I)"};
 /* persone della Matrice per un'attività (id categoria) e una lettera */
 function raciDi(cid,l){return(S.raci||[]).filter(x=>x.categoria==cid&&x.lettera==l).map(x=>x.persona).sort((a,b)=>a.localeCompare(b,"it"))}
 /* l'attività ha qualcosa oltre al referente? */
