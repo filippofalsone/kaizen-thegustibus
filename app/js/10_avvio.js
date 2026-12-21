@@ -34,7 +34,9 @@ LB().innerHTML=`<p class="lmsg">Accedi con la tua email e la password che ti ha 
 $("lfg").onclick=async()=>{const em=$("le").value.trim();if(!em){$("lerr").className="lerr";$("lerr").textContent="Scrivi prima la tua email.";return}const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("lerr").className=error?"lerr":"lmsg";$("lerr").textContent=error?error.message:"Se l'email è registrata riceverai un link per scegliere una nuova password."};
 $("lf").onsubmit=async e=>{e.preventDefault();const em=$("le").value.trim(),pw=$("lp").value;if(!em||!pw)return;$("lgo").disabled=true;$("lerr").className="lmsg";$("lerr").textContent="Accesso in corso…";const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});$("lgo").disabled=false;if(error){$("lerr").className="lerr";$("lerr").textContent=/invalid/i.test(error.message)?"Email o password non corrette.":error.message;return}enter(data.session)}}
 let chan=null,rT=null,pend=false,inRec=false;
-function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pend=true;return}await busy;try{await load();draw()}catch(e){setSync("Non collegato",0)}},600)}
+function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pend=true;return}await busy;const d=DLGSEQ,sv=SAVESEQ;
+/* v2.20: se mentre arrivano i dati si apre una finestra o si salva qualcosa, i dati arrivati sono vecchi: si scartano e si ricarica dopo */
+try{if(await load(()=>!$("dlg").open&&d==DLGSEQ&&sv==SAVESEQ)===false){if($("dlg").open)pend=true;else remote();return}draw()}catch(e){setSync("Non collegato",0)}},600)}
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
