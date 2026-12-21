@@ -41,6 +41,20 @@ with sync_playwright() as p:
         db2=pg.evaluate(f"(async()=>{{const r=await sb.from('tasks').select('*').range(0,99999);const x=(r.data||[]).find(t=>t.id=={json.dumps(tid)});return x&&x.status}})()")
         ok(db2=='fatta','dopo un\'altra modifica resta fatto nel database ('+str(db2)+')')
         ok(not err,'nessun errore '+' | '.join(err[:2]))
+        if caso.startswith('ricaricamento'):
+            # riaprire un sotto-task fatto chiede conferma
+            # la spunta del sotto-task (come nella scheda del Kaizen Plan con il filtro "Fatte")
+            pg.evaluate(f"(()=>{{const b=document.createElement('button');b.type='button';b.className='ck';b.dataset.done={json.dumps(tid)};b.textContent='✓';document.getElementById('body').prepend(b)}})()")
+            vis=pg.locator(f'[data-done="{tid}"]').count()>0
+            if vis:
+                pg.click(f'[data-done="{tid}"] >> nth=0');pg.wait_for_timeout(300)
+                ok(pg.evaluate("$('dlg').open") and 'Riaprire il sotto-task?' in pg.inner_text('#frm'),'cliccando la spunta di un sotto-task fatto l\'app chiede conferma')
+                pg.click('#cx');pg.wait_for_timeout(400)
+                ok(pg.evaluate(f"S.tasks.find(t=>t.id=={json.dumps(tid)}).status")=='fatta','"No, resta fatto": il sotto-task resta fatto')
+                pg.evaluate(f"(()=>{{const b=document.createElement('button');b.type='button';b.dataset.done={json.dumps(tid)};document.getElementById('body').prepend(b)}})()")
+                pg.click(f'[data-done="{tid}"] >> nth=0');pg.wait_for_timeout(300);pg.click('#riap');pg.wait_for_timeout(600)
+                ok(pg.evaluate(f"S.tasks.find(t=>t.id=={json.dumps(tid)}).status")=='aperta','"Riapri": il sotto-task torna da fare')
+            else: ok(False,'spunta del sotto-task fatto non visibile nella lista')
         pg.close()
     b.close()
 print('ERRORI',ko);sys.exit(1 if ko else 0)
