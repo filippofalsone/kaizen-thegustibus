@@ -7,14 +7,14 @@ async function getPIA(){try{const out=[];for(let f=0;;f+=1000){const{data,error}
 const piaDi=(tipo,rif)=>(S.pia||[]).find(p=>p.tipo==tipo&&p.rif==rif);
 const piaEl=p=>p.tipo=="story"?(S.stories||[]).find(s=>s.id==p.rif):(S.tasks||[]).find(t=>t.id==p.rif);
 const piaTit=p=>{const x=piaEl(p);return x?(p.tipo=="story"?x.id+" – "+x.title:x.desc):p.rif};
-const piaCoinv=p=>{const x=piaEl(p);return!!x&&!!ME&&(x.owner==ME.name||(x.members||[]).includes(ME.name))};
+const piaCoinv=(p,P)=>{P=P||ME;const x=piaEl(p);return!!x&&!!P&&(x.owner==P.name||(x.members||[]).includes(P.name))};
 const piaPuo=p=>p.stato=="nuova"&&(isAdm()||piaCoinv(p));
 /* proposte da decidere per me: solo dove sono coinvolto */
-const piaMie=()=>(S.pia||[]).filter(p=>p.stato=="nuova"&&piaCoinv(p)&&piaEl(p)).sort((a,b)=>a.creata_at<b.creata_at?1:-1);
+const piaMie=P=>(S.pia||[]).filter(p=>p.stato=="nuova"&&piaCoinv(p,P)&&piaEl(p)).sort((a,b)=>a.creata_at<b.creata_at?1:-1);
 const PIA_STATO={usata:"proposta usata",modificata:"proposta modificata e usata",rifiutata:"tenuta la descrizione scritta a mano"};
 
 /* riquadro in Andamento */
-function piaDash(){const L=piaMie();if(!L.length)return"";
+function piaDash(P){const L=piaMie(P);if(!L.length)return"";
   return`<div class="nvbox piabox"><div class="pmh"><b>✨ Claude IA ha proposto ${L.length==1?"una descrizione":L.length+" descrizioni"}</b><span class="off">Ogni notte Claude IA legge le descrizioni che non seguono la traccia (Perché · Che cosa fare · Quando è finito) e propone come scriverle. Tocca una riga per confrontare e scegliere.</span></div>
 ${L.slice(0,15).map(p=>`<div class="nvrow piarow" data-piav="${esc(p.id)}"><small class="off piadt">${new Date(p.creata_at).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small><span class="piatx">✨ Proposta per ${p.tipo=="story"?"la storia":"il sotto-task"} <b>${esc(piaTit(p))}</b></span><span class="piago">Confronta ›</span></div>`).join("")}${L.length>15?`<p class="off" style="margin:6px 0 0">…e altre ${L.length-15}.</p>`:""}</div>`}
 

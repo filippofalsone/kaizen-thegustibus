@@ -1055,6 +1055,11 @@ insert into public.categorie (id, area, nome, ordine, attiva) values
 on conflict do nothing;
 
 
+-- >>> da 29_vedi_come.sql (v2.23): gli amministratori leggono il momento "novità viste" di tutti
+drop policy if exists novita_viste_read_admin on public.novita_viste;
+create policy novita_viste_read_admin on public.novita_viste for select to authenticated
+  using (public.is_admin() or public.is_super());
+
 -- #####################################################################
 --  MATRICE RACI (lettere R, A, C, I – dicembre 2026)
 --  Collega attività e persone. Inserisce solo le righe delle persone che

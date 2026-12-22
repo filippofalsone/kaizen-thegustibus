@@ -16,7 +16,7 @@ function lt(tipo,x,name){const v=visto(tipo,x,name);if(!v)return{c:"",t:""};cons
   const quando=v=="mod"||!tsN(v)?"":(()=>{const d=new Date(v);return" il "+GIORNI[d.getDay()]+" "+d.toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})})();
   return{c:" lt",t:` title="${esc(name)} ${autore?"ha fatto l'ultima modifica":"ha visto l'ultima modifica"}${quando}"`}}
 /* le mie letture: la notifica è già vista se l'ho letta dopo la modifica */
-const lettoIo=o=>{const a=letAt(o.k=="s"?"story":"task",o.id,ME&&ME.email);return!!a&&tsN(a)>=tsN(o.when)-1000};
+const lettoIo=(o,P)=>{P=P||ME;const a=letAt(o.k=="s"?"story":"task",o.id,P&&P.email);return!!a&&tsN(a)>=tsN(o.when)-1000};
 async function letSegna(items){if(!ME||!ME.email||!items.length)return;const now=new Date().toISOString(),em=String(ME.email).toLowerCase();
   const rows=items.map(o=>({persona:em,tipo:o.k=="s"?"story":"task",rif:o.id}));
   S.let=(S.let||[]).filter(r=>!rows.some(x=>x.tipo==r.tipo&&x.rif==r.rif&&String(r.persona).toLowerCase()==em)).concat(rows.map(r=>Object.assign({letto_at:now},r)));
@@ -24,8 +24,10 @@ async function letSegna(items){if(!ME||!ME.email||!items.length)return;const now
 async function getLet(){try{const out=[];for(let f=0;;f+=1000){const{data,error}=await sb.from("letture").select("persona,tipo,rif,letto_at").range(f,f+999);if(error)return[];out.push(...data);if(data.length<1000)break}return out}catch(e){return[]}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-nvr]");
   if(b){e.preventDefault();e.stopPropagation();const[k,id]=[b.dataset.nvr.slice(0,1),b.dataset.nvr.slice(2)];const row=b.closest(".nvrow");if(row)row.classList.add("nvgone");letSegna([{k,id}]).then(()=>setTimeout(draw,250));return}
-  const r=e.target.closest&&e.target.closest(".nvrow");if(r){const id=r.dataset.sedit||r.dataset.edit;if(id)letSegna([{k:r.dataset.sedit?"s":"t",id}])}},true);
+  const r=e.target.closest&&e.target.closest(".nvrow");if(r&&!r.closest(".nvro")){const id=r.dataset.sedit||r.dataset.edit;if(id)letSegna([{k:r.dataset.sedit?"s":"t",id}])}},true);
 
 /* v2.13.2 – momento "novità viste fino a qui", salvato per persona nel database: uguale su tutti i dispositivi */
-async function getNV(){try{const{data,error}=await sb.from("novita_viste").select("visto_at").maybeSingle();if(error)return null;return data?data.visto_at:null}catch(e){return null}}
+/* v2.23: per gli amministratori, il momento "novità viste" di tutti (serve a "vedi come") */
+async function getNVAll(){try{const{data,error}=await sb.from("novita_viste").select("persona,visto_at");if(error||!data)return{};return Object.fromEntries(data.map(r=>[String(r.persona).toLowerCase(),r.visto_at]))}catch(e){return{}}}
+async function getNV(){try{const{data,error}=await sb.from("novita_viste").select("persona,visto_at");if(error||!data)return null;let em=String(ME&&ME.email||"").toLowerCase();if(!em){try{const g=await sb.auth.getSession();em=String(g&&g.data&&g.data.session&&g.data.session.user&&g.data.session.user.email||"").toLowerCase()}catch(e){}}const r=data.find(x=>String(x.persona).toLowerCase()==em)||(data.length==1?data[0]:null);return r?r.visto_at:null}catch(e){return null}}
 async function nvSalva(iso){if(!ME||!ME.email)return;try{const r=await sb.from("novita_viste").upsert({persona:String(ME.email).toLowerCase(),visto_at:iso},{onConflict:"persona"});if(r&&r.error)console.warn("novità viste non salvate",r.error.message)}catch(e){}}

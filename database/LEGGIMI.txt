@@ -43,6 +43,7 @@ non servono per un database nuovo, il file 00 contiene già il loro risultato)
   26_raci_v2.sql              Matrice RACI versione 2: nuove attività, "Software" diventa "Software Gestionali in uso", tutte le lettere (v2.18); va rieseguito dopo aver creato le persone
   27_unifica_manutenzione.sql attività "Manuetenzione" (scritta male) unita in "Manutenzioni" (dic 2026)
   28_allinea_permessi.sql     toglie permessi che l'app non usa (svuotare tabelle, collegamenti, controlli) e la tabella di appoggio backup_manuel_aggiornamento (v2.19)
+  29_vedi_come.sql            gli amministratori possono leggere il momento "novità viste" di tutti, per "vedi come" (v2.23)
 
 REGOLE
   - Ogni modifica prima nel progetto di prova, poi in produzione.
