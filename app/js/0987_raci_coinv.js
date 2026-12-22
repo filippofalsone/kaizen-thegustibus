@@ -50,16 +50,16 @@ document.addEventListener("click",e=>{if(e.target.id=="rcmore"){V.rcAll=true;dra
    il responsabile avrebbe dovuto coinvolgere tutte le persone della riga (R, A, C, I) diverse da lui. */
 function incrociRaci(r){const c={},fatti={},da={},a={};
   S.tasks.filter(t=>nelCiclo(t,r)).map(rcTask).filter(Boolean).forEach(x=>{const o=x.t.owner;if(!o||o=="Tutti")return;
-    Object.keys(x.L).forEach(p=>{if(p==o)return;const k=o+"|"+p;c[k]=(c[k]||0)+1;if(x.ok(p))fatti[k]=(fatti[k]||0)+1;da[o]=(da[o]||0)+1;a[p]=(a[p]||0)+1})});
+    Object.keys(x.L).forEach(p=>{if(p==o||x.L[p]=="I")return;/* v2.21: chi va solo informato non si conta (riceve un avviso, non va coinvolto) */const k=o+"|"+p;c[k]=(c[k]||0)+1;if(x.ok(p))fatti[k]=(fatti[k]||0)+1;da[o]=(da[o]||0)+1;a[p]=(a[p]||0)+1})});
   return{coppie:c,fatti,da,a}}
 function raciMappaBox(r){if(!isAdm()||!(S.raci||[]).some(x=>x.lettera!="A"))return"";const X=incrociRaci(r),H=incroci(r);
   const tot=Object.values(X.coppie).reduce((s,n)=>s+n,0);const h3=`<h3 class="rh">Chi avrebbe dovuto coinvolgere chi, secondo la Matrice RACI <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3>`;
-  if(!tot)return h3+`<p class="note">Nessun sotto-task del ciclo ha un'attività della Matrice con R, C o I.</p>`;
+  if(!tot)return h3+`<p class="note">Nessun sotto-task del ciclo ha un'attività della Matrice con persone da coinvolgere (R, A o C).</p>`;
   /* stesso ordine della mappa reale, così le due tabelle si confrontano a colpo d'occhio */
   const ord=(o,b)=>[...new Set(Object.keys(o).sort((x,y)=>o[y]-o[x]).concat(Object.keys(b).sort((x,y)=>b[y]-b[x])))].filter(n=>b[n]);
   const R0=ord(H.da,X.da),C0=ord(H.a,X.a);const mx=Math.max(...Object.values(X.coppie));const ab=n=>n.split(" ").map((w,i)=>i?w[0]+".":w).join(" ");
   const fattiTot=Object.values(X.fatti).reduce((s,n)=>s+n,0);
-  return h3+`<p class="note" style="margin-top:0">Stessa lettura di «Chi ha coinvolto chi», ma con le regole della Matrice RACI approvata: righe = responsabile del sotto-task, colonne = chi avrebbe dovuto coinvolgere (R, A, C o I della riga della Matrice). Contano solo i sotto-task del ciclo con un'attività della Matrice che ha R, C o I. Il numero piccolo dice in quanti lo ha fatto davvero; in rosso le coppie in cui è successo meno della metà delle volte.</p>
+  return h3+`<p class="note" style="margin-top:0">Stessa lettura di «Chi ha coinvolto chi», ma con le regole della Matrice RACI approvata: righe = responsabile del sotto-task, colonne = chi avrebbe dovuto coinvolgere: chi esegue (R), il referente (A) e chi va consultato (C). Le persone da informare (I) non sono contate: ricevono un avviso nelle Novità, non vanno coinvolte. Il numero piccolo dice in quanti lo ha fatto davvero; in rosso le coppie in cui è successo meno della metà delle volte.</p>
 <div class="scroll"><table class="mx mxr"><thead><tr><th class="mr">doveva coinvolgere ↓</th>${C0.map(c=>`<th class="mc" title="${esc(c)}"><span>${esc(ab(c))}</span></th>`).join("")}<th class="mc"><span>totale</span></th></tr></thead><tbody>
 ${R0.map(rw=>`<tr><th class="mr">${esc(rw)}</th>${C0.map(c=>{const k=rw+"|"+c,n=X.coppie[k]||0,f=X.fatti[k]||0;if(rw==c)return'<td class="me"></td>';if(!n)return'<td class="z">·</td>';const al=0.14+0.86*n/mx;return`<td class="mxc" data-mx="g" data-mxr="${esc(r)}" data-mxa="${esc(rw)}" data-mxb="${esc(c)}" title="Secondo la Matrice ${esc(rw)} doveva coinvolgere ${esc(c)} in ${n} sotto-task; lo ha fatto in ${f} · tocca per vederli" style="background:rgba(22,163,74,${al.toFixed(2)});color:${al>0.55?"#fff":"var(--ink)"}">${n}<small class="mxf${f*2<n?" low":""}">${f}</small></td>`}).join("")}<td class="tt">${X.da[rw]}</td></tr>`).join("")}
 <tr><th class="mr off">da coinvolgere in</th>${C0.map(c=>`<td class="tt">${X.a[c]}</td>`).join("")}<td class="tt">${tot}</td></tr></tbody></table></div>
@@ -70,7 +70,7 @@ const RC_LET={A:"referente (A)",R:"esegue (R)",C:"da consultare (C)",I:"da infor
 function mxLista(kind,r,a,b){let d=document.getElementById("mxdlg");if(!d){d=document.createElement("dialog");d.id="mxdlg";d.className="aldlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   const T=S.tasks.filter(t=>nelCiclo(t,r)&&t.owner==a);let L,tit,sub;
   if(kind=="b"){L=T.filter(t=>(t.members||[]).includes(b)).map(t=>({t,ok:true}));tit=`${a} ha coinvolto ${b}`;sub=`${L.length} sotto-task del ciclo della retro del ${itY(r)}`}
-  else{L=T.map(rcTask).filter(x=>x&&b in x.L).map(x=>({t:x.t,ok:x.ok(b),l:x.L[b],c:x.c}));const f=L.filter(x=>x.ok).length;
+  else{L=T.map(rcTask).filter(x=>x&&b in x.L&&x.L[b]!="I").map(x=>({t:x.t,ok:x.ok(b),l:x.L[b],c:x.c}));const f=L.filter(x=>x.ok).length;
     tit=`${a} doveva coinvolgere ${b}`;sub=`Secondo la Matrice RACI · ${L.length} sotto-task del ciclo della retro del ${itY(r)} · coinvolto in ${f}`;
     L.sort((x,y)=>(x.ok?1:0)-(y.ok?1:0)||(y.t.created_at||"").localeCompare(x.t.created_at||""))}
   d.innerHTML=`<h3>${esc(tit)}</h3><p class="off" style="margin:0 0 6px">${esc(sub)}</p>
