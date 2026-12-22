@@ -53,7 +53,10 @@ with sync_playwright() as p:
     ok(f"Creato da: {info['Y']}" in pg.inner_text('#soNota') and 'chi la segue e la chiude' in pg.inner_text('#frm'),'nel modulo della storia: "Creato da" ed etichetta chiara')
     pg.evaluate("$('dlg').close()")
     pg.evaluate("V.tab='storie';draw()");pg.wait_for_timeout(300)
-    ok(f"creata da {info['Y']}" in pg.inner_text('#body'),'nella scheda Storie "creata da" si vede anche senza essere super utente, se non è il responsabile')
+    riga=pg.evaluate(f"(()=>{{const t=document.querySelector('[data-tog=\"{info['s']}\"]');return t?t.closest('.card').querySelector('.meta').innerText:''}})()")
+    ok(f"da {info['Y']}" in riga and 'inserita' in riga,'scheda Storie: "inserita … da Nome" ('+riga+')')
+    import re as _re
+    ok(bool(_re.search(r'scadenza (\d\d/\d\d/\d{4}|non fissata)',riga)),'la scadenza ha l\'anno intero')
     ok(pg.evaluate("(()=>{const c={};document.querySelectorAll('[id]').forEach(e=>{c[e.id]=(c[e.id]||0)+1});return Object.keys(c).filter(k=>c[k]>1)})()")==[],'nessun id duplicato')
     ok(not err,'nessun errore '+' | '.join(err[:2]))
     b.close()
