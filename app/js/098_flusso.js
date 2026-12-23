@@ -62,8 +62,10 @@ function flLittle(){const D=flLittleDati();
 <div class="flls">${D.aperte} attività aperte ÷ ${flNum(D.thr)} chiuse al giorno <span class="off">· media delle ultime 4 settimane</span></div>
 <p class="fllh">Per accorciarlo, tieni meno attività aperte insieme o chiudine di più ogni giorno. Parti dalla prima.</p>
 ${avvisi.map(x=>`<p class="flmsg fllw">${x}</p>`).join("")}
-<details class="flld"><summary>Come si calcola?</summary>
-<p>È la legge di Little: attività aperte ÷ attività chiuse al giorno. Indica quanto impiega in media un'attività dall'apertura alla chiusura. È una stima affidabile quando aperture e chiusure si equivalgono.</p>
+<details class="flld"><summary>Che cos'è e come si calcola?</summary>
+<p><b>Che cos'è.</b> Il tempo di attraversamento è quanto passa, in media, da quando un'attività viene aperta a quando viene chiusa, attesa compresa: non solo il tempo in cui qualcuno ci lavora. Un sotto-task inserito lunedì e chiuso giovedì ha un tempo di attraversamento di 3 giorni, anche se il lavoro vero è durato mezz'ora: gli altri giorni è rimasto in attesa dietro ad altre attività.</p>
+<p><b>Un esempio.</b> È come la fila alla cassa: se davanti a te ci sono 20 persone e la cassiera ne serve 5 al minuto, aspetti circa 4 minuti. Allo stesso modo, più attività sono aperte insieme e più ognuna aspetta prima di essere chiusa.</p>
+<p><b>Come si calcola.</b> È la legge di Little: attività aperte ÷ attività chiuse al giorno. Indica quanto impiega in media un'attività dall'apertura alla chiusura. È una stima affidabile quando aperture e chiusure si equivalgono.</p>
 <p>Le chiusure al giorno sono la media delle ultime 4 settimane: ${D.chiuse} attività chiuse ÷ ${FL_GG} giorni di calendario (sabati e domeniche compresi). Nello stesso periodo ne sono state aperte ${D.nuove}.</p>
 ${D.real!=null?`<p>Tempo medio osservato sulle attività chiuse nel periodo, dall'apertura alla chiusura: ${flNum(D.real)} giorni.</p>`:""}
 <p>Attività ferme: aperte da più del triplo del tempo medio (oggi ${D.soglia} giorni).${D.scad?` Delle ${D.aperte} aperte, ${D.scad} sono già scadute.`:""}</p>

@@ -27,7 +27,7 @@ with sync_playwright() as p:
     ok('Tempo medio di attraversamento' in h and '10 giorni' in h.replace('\n',' '),'numero in evidenza in giorni (non lavorativi)')
     ok('10 attività aperte ÷ 1 chiuse al giorno' in h and 'media delle ultime 4 settimane' in h,'riga di spiegazione con il periodo')
     ok('Parti dalla prima' in h,'suggerimento per accorciarlo')
-    ok('Come si calcola?' in h,'dettaglio da aprire')
+    ok("Che cos'è e come si calcola?" in h and 'fila alla cassa' in h,'dettaglio da aprire con la spiegazione e l\'esempio')
     ok('1 attività è aperta da più di 30 giorni' in h,'messaggio sulle attività ferme')
     ok('stanno aumentando' not in h,'nessun avviso quando le chiusure superano le aperture')
     # aperture superiori alle chiusure
