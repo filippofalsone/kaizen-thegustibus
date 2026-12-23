@@ -1,5 +1,5 @@
 # Prova: scheda «Stand-up» – imprevisti per settore (v2.25)
-# Solo ieri e oggi; settori = aree della Matrice RACI; niente nomi; persona scelta in basso a sinistra
+# Periodo dal giorno scelto fino a oggi (di base ieri, il lunedì da sabato; mai prima del 10/12/2026); settori = aree della Matrice RACI; niente nomi; persona scelta in basso a sinistra
 # oppure «Tutto il team» (solo amministratori, solo in questa scheda).
 import os,sys,json
 QUI=os.path.dirname(os.path.abspath(__file__))
@@ -10,11 +10,11 @@ ko=[]
 def ok(c,m):
     print(' ','✓' if c else '✗',m)
     if not c: ko.append(m)
-PREP="""(()=>{const g=q=>sxGiorno(q),c=S.cat.filter(x=>x.attiva!==false);const a1=c[0],a2=c.find(x=>x.area!=a1.area);
+PREP="""(()=>{const g=q=>{const d=new Date(TODAY+'T12:00:00');if(q=='ieri')d.setDate(d.getDate()-1);if(q=='l')d.setDate(d.getDate()-3);return sxIso(d)},c=S.cat.filter(x=>x.attiva!==false);const a1=c[0],a2=c.find(x=>x.area!=a1.area);
 const ps=active().filter(p=>p!='Tutti').slice(0,2);const mk=(id,d,o,cat,min,mig,story)=>({id,desc:'Imprevisto '+id,story:story||null,owner:o,members:[],due:d,done:d,status:'fatta',prio:'Media',cad:'Una tantum',note:'',tipo:'Imprevisto',categoria:cat,minuti:String(min),migliorabile:mig,chi_poteva:'',sigla:''});
-S.tasks.forEach(t=>{if(t.done==g('ieri')||t.done==g('oggi'))t.done='2000-01-01'});
+S.tasks.forEach(t=>{if(t.done>=g('l'))t.done='2000-01-01'});
 S.tasks.push(mk('SXA',g('ieri'),ps[0],a1.nome,45,'SI'),mk('SXB',g('ieri'),ps[0],a1.nome,5,'NO'),mk('SXC',g('ieri'),ps[1],a2.nome,30,'SI'),mk('SXD',g('oggi'),ps[1],a1.nome,10,''),mk('SXE',g('ieri'),ps[0],'Categoria vecchia',15,'SI'));
-const x=mk('SXF',g('ieri'),ps[0],a1.nome,20,'SI');x.status='annullata';S.tasks.push(x);
+S.tasks.push(mk('SXG',g('l'),ps[0],a1.nome,25,'SI'));const x=mk('SXF',g('ieri'),ps[0],a1.nome,20,'SI');x.status='annullata';S.tasks.push(x);
 return{p0:ps[0],p1:ps[1],a1:a1.area,a2:a2.area}})()"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
@@ -27,13 +27,17 @@ with sync_playwright() as p:
     I=pg.evaluate(PREP)
     tabs=pg.evaluate("[...document.querySelectorAll('#tabs .tab')].map(b=>b.dataset.t)")
     ok('standup' in tabs and tabs.index('standup')==tabs.index('gantt')-1,'la voce Stand-up è nel menu subito prima del Gantt')
-    pg.evaluate(f"V.me={json.dumps(I['p0'])};V.sxTutti=false;V.sxg='ieri'")
+    pg.evaluate(f"V.me={json.dumps(I['p0'])};V.sxTutti=false;V.sxDal=''")
     pg.click('#tabs .tab[data-t=standup]');pg.wait_for_timeout(200)
     body=lambda:pg.inner_text('#body')
     t=body()
     ok('Imprevisto SXA' in t and 'Imprevisto SXB' in t and 'Imprevisto SXE' in t,'persona scelta: vede i suoi imprevisti di ieri')
-    ok('Imprevisto SXC' not in t and 'Imprevisto SXD' not in t,'non vede quelli di un collega né quelli di oggi')
+    ok('Imprevisto SXC' not in t,'non vede quelli di un collega')
     ok('Imprevisto SXF' not in t,'gli annullati non contano')
+    ok('Imprevisto SXG' not in t,'di base il periodo parte da ieri: tre giorni fa non c\'è')
+    ok(pg.evaluate("sxDalBase('2026-12-21')")=='2026-12-19','il lunedì il periodo parte da sabato')
+    ok(pg.evaluate("sxDalBase('2026-12-23')")=='2026-12-22','negli altri giorni parte da ieri')
+    ok(pg.get_attribute('#sxdal','min')=='2026-12-10' and pg.get_attribute('#sxdal','max')==pg.evaluate('TODAY'),'si può scegliere dal 10/12/2026 fino a oggi')
     ok(f"Imprevisti di {I['p0']}" in t,'in alto si capisce di chi sono gli imprevisti')
     sec=pg.evaluate("[...document.querySelectorAll('.sxsec')].map(s=>[s.querySelector('h2').textContent,s.querySelectorAll('li').length,s.querySelector('.sxnum').innerText])")
     ok(sec and sec[0][0]==I['a1'] and sec[0][1]==2,'raggruppati per area della Matrice, il settore più colpito per primo')
@@ -47,7 +51,13 @@ with sync_playwright() as p:
     ok('Imprevisto SXC' in t and 'Imprevisto SXA' in t,'«Tutto il team»: vede gli imprevisti di tutti')
     ok(I['p0'] not in t.replace('Imprevisti di','') and I['p1'] not in t,'nessun nome di persona nella pagina')
     ok(pg.evaluate("V.me")==I['p0'],'la persona scelta resta la stessa per le altre schede')
-    pg.click('[data-sxg=oggi]');pg.wait_for_timeout(150);t=body()
+    ok('Imprevisto SXD' in t,'il periodo arriva fino a oggi')
+    g3=pg.evaluate("(()=>{const d=new Date(TODAY+'T12:00:00');d.setDate(d.getDate()-3);return sxIso(d)})()")
+    pg.fill('#sxdal',g3);pg.dispatch_event('#sxdal','change');pg.wait_for_timeout(150);t=body()
+    ok('Imprevisto SXG' in t and 'Imprevisto SXA' in t and 'Da ' in t,'scegliendo un giorno di partenza si vedono tutti i giorni fino a oggi')
+    pg.fill('#sxdal','2026-12-01');pg.dispatch_event('#sxdal','change');pg.wait_for_timeout(150)
+    ok(pg.evaluate("sxDal()")=='2026-12-10','prima del 10/12 non si può andare')
+    pg.click('[data-sxdal="'+pg.evaluate('TODAY')+'"]');pg.wait_for_timeout(150);t=body()
     ok('Imprevisto SXD' in t and 'Imprevisto SXA' not in t,'«Oggi» mostra solo gli imprevisti di oggi')
     ok('migliorabile non indicato' in t,'se il migliorabile manca si vede')
     pg.click('#tabs .tab[data-t=plan]');pg.wait_for_timeout(150)
@@ -56,7 +66,7 @@ with sync_playwright() as p:
     pg.evaluate("S.tasks.forEach(t=>{if(t.id.startsWith('SX'))t.done='2000-01-01'});V.tab='standup';draw()");pg.wait_for_timeout(100)
     ok('Nessun imprevisto chiuso' in body(),'giorno senza imprevisti: messaggio chiaro')
     # telefono: la barra in basso ci sta
-    pg.set_viewport_size({'width':390,'height':844});pg.evaluate(PREP);pg.evaluate("V.sxg='ieri';draw()");pg.wait_for_timeout(200)
+    pg.set_viewport_size({'width':390,'height':844});pg.evaluate(PREP);pg.evaluate("V.sxDal='';draw()");pg.wait_for_timeout(200)
     ov=pg.evaluate("(()=>{const n=document.getElementById('tabs');return [...n.children].some(b=>b.scrollWidth>b.clientWidth+1)||n.scrollWidth>n.clientWidth+1})()")
     ok(not ov,'sul telefono le voci del menu in basso non escono dallo spazio')
     wide=pg.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1")

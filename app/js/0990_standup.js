@@ -1,5 +1,6 @@
 /* Kaizen The Gustibus – v2.25 · Scheda «Stand-up»: imprevisti per settore
-   - Solo ieri e oggi: il passato resta nello storico (Andamento, Retrospettive).
+   - Periodo: da un giorno scelto fino a oggi (v2.25 beta 2). Di base parte da ieri; il lunedì da sabato,
+     così il fine settimana entra nello stand-up. Non prima del 10/12/2026: il passato resta nello storico.
    - Gli imprevisti chiusi nel giorno scelto sono raggruppati per area della Matrice RACI
      (l'area dell'attività scelta come categoria). Nessun nome di persona: si guarda
      cosa è successo, non chi.
@@ -9,13 +10,16 @@
      con la descrizione scritta grande. */
 ICON.standup='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const SX_ALTRO="Senza attività della Matrice";
-function sxGiorno(qual){const d=new Date(TODAY+"T12:00:00");if(qual=="ieri")d.setDate(d.getDate()-1);
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 const sxIsImp=t=>t.tipo=="Imprevisto"||!t.story;
 const SX_TUTTI="__tutti";
 const sxTutti=()=>!!V.sxTutti&&isAdm();
 const sxDi=(t,p)=>t.owner==p||(t.members||[]).includes(p);
-function sxImprevisti(giorno){return S.tasks.filter(t=>t.status=="fatta"&&t.done&&String(t.done).slice(0,10)==giorno&&sxIsImp(t)&&(sxTutti()||sxDi(t,V.me)))}
+const SX_MIN="2026-12-10";
+const sxIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+/* giorno di partenza proposto: ieri, oppure sabato se oggi è lunedì */
+function sxDalBase(oggi){const d=new Date((oggi||TODAY)+"T12:00:00");d.setDate(d.getDate()-(d.getDay()==1?2:1));const x=sxIso(d);return x<SX_MIN?SX_MIN:x}
+function sxDal(){let x=V.sxDal||sxDalBase();if(x>TODAY)x=TODAY;if(x<SX_MIN)x=SX_MIN<TODAY?SX_MIN:TODAY;return x}
+function sxImprevisti(dal){return S.tasks.filter(t=>{if(t.status!="fatta"||!t.done||!sxIsImp(t))return false;const g=String(t.done).slice(0,10);return g>=dal&&g<=TODAY&&(sxTutti()||sxDi(t,V.me))})}
 /* nel menu in basso a sinistra, solo in questa scheda e per gli amministratori: «Tutto il team» */
 function sxMenu(){const m=$("me");if(!m||V.tab!="standup"||!isAdm())return;m.insertAdjacentHTML("afterbegin",`<option value="${SX_TUTTI}"${sxTutti()?" selected":""}>Tutto il team</option>`);if(sxTutti())m.value=SX_TUTTI}
 function sxArea(t){const c=t.categoria&&typeof catDi=="function"?catDi(t.categoria):null;return c&&c.area?c.area:SX_ALTRO}
@@ -25,18 +29,25 @@ function sxSettori(L){const g={};L.forEach(t=>{const a=sxArea(t);(g[a]=g[a]||[])
     return{area:a,voci:v,min:v.reduce((s,t)=>s+(+t.minuti||0),0),mig:v.filter(t=>t.migliorabile=="SI").length}})
   .sort((x,y)=>y.voci.length-x.voci.length||y.min-x.min||x.area.localeCompare(y.area,"it"))}
 function sxAree(){const o=[];(S.cat||[]).filter(c=>c.attiva!==false).forEach(c=>{if(c.area&&!o.includes(c.area))o.push(c.area)});return o}
+const sxBreve=g=>{const d=new Date(g+"T12:00:00");return d.toLocaleDateString("it-IT",{weekday:"short"})+" "+it(g)};
 const sxNomeG=g=>{const d=new Date(g+"T12:00:00");const s=d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});return s.charAt(0).toUpperCase()+s.slice(1)};
 function sxMigTag(t){return t.migliorabile=="SI"?'<span class="sxtag si">migliorabile</span>':t.migliorabile=="NO"?'<span class="sxtag no">non migliorabile</span>':'<span class="sxtag nd">migliorabile non indicato</span>'}
-function standup(){const q=V.sxg=="oggi"?"oggi":"ieri",g=sxGiorno(q),L=sxImprevisti(g),ST=sxSettori(L);
+function standup(){const dal=sxDal(),L=sxImprevisti(dal),ST=sxSettori(L),unG=dal==TODAY;
   const minT=L.reduce((s,t)=>s+(+t.minuti||0),0),migT=L.filter(t=>t.migliorabile=="SI").length;
   sxMenu();const chi=sxTutti()?"tutto il team":V.me;
-  $("sub").textContent="Gli imprevisti del giorno, divisi per settore · si guarda cosa è successo, non chi";
-  const bt=(k,lab,d)=>`<button type="button" class="sxday${q==k?" on":""}" data-sxg="${k}" aria-pressed="${q==k}">${lab} <small>${it(d)}</small></button>`;
-  const head=`<div class="sxbar"><span class="off">Giorno</span><div class="sxdays" role="group" aria-label="Giorno">${bt("ieri","Ieri",sxGiorno("ieri"))}${bt("oggi","Oggi",sxGiorno("oggi"))}</div></div>`;
-  const tot=`<div class="sxtot"><b class="sxg">${esc(sxNomeG(g))}</b><span class="sxchi">${sxTutti()?"Tutto il team":"Imprevisti di "+esc(chi)}</span><span><b>${L.length}</b> ${L.length==1?"imprevisto":"imprevisti"}</span>${L.length?`<span><b>${fmtMin(minT)}</b> di tempo</span><span><b>${migT}</b> ${migT==1?"migliorabile":"migliorabili"}</span>`:""}</div>`;
-  if(!L.length){$("body").innerHTML=head+tot+`<p class="sxvuoto">Nessun imprevisto chiuso ${q=="ieri"?"ieri":"oggi"}${sxTutti()?"":" per "+esc(chi)}.</p>`;return}
+  $("sub").textContent="Gli imprevisti divisi per settore · si guarda cosa è successo, non chi";
+  const ieri=(()=>{const d=new Date(TODAY+"T12:00:00");d.setDate(d.getDate()-1);return sxIso(d)})();
+  const bt=(k,lab,d)=>`<button type="button" class="sxday${dal==d?" on":""}" data-sxdal="${d}" aria-pressed="${dal==d}">${lab} <small>${it(d)}</small></button>`;
+  const fine=sxDalBase()!=ieri&&sxDalBase()!=TODAY?bt("we","Fine settimana",sxDalBase()):"";
+  const head=`<div class="sxbar"><label for="sxdal">Dal giorno</label><input type="date" id="sxdal" min="${SX_MIN}" max="${TODAY}" value="${dal}"><span class="off">a oggi</span><div class="sxdays" role="group" aria-label="Scelte rapide">${fine}${ieri>=SX_MIN?bt("ieri","Ieri",ieri):""}${bt("oggi","Oggi",TODAY)}</div></div>`;
+  const per=unG?sxNomeG(TODAY):"Da "+sxNomeG(dal).toLowerCase()+" a oggi";
+  const tot=`<div class="sxtot"><b class="sxg">${esc(per)}</b><span class="sxchi">${sxTutti()?"Tutto il team":"Imprevisti di "+esc(chi)}</span><span><b>${L.length}</b> ${L.length==1?"imprevisto":"imprevisti"}</span>${L.length?`<span><b>${fmtMin(minT)}</b> di tempo</span><span><b>${migT}</b> ${migT==1?"migliorabile":"migliorabili"}</span>`:""}</div>`;
+  const quando=unG?"oggi":"in questo periodo";
+  if(!L.length){$("body").innerHTML=head+tot+`<p class="sxvuoto">Nessun imprevisto chiuso ${quando}${sxTutti()?"":" per "+esc(chi)}.</p>`;return}
   const card=s=>`<section class="sxsec"><h2>${esc(s.area)}</h2><div class="sxnum"><div><b>${s.voci.length}</b><small>${s.voci.length==1?"imprevisto":"imprevisti"}</small></div><div><b>${s.min?fmtMin(s.min):"—"}</b><small>di tempo</small></div><div class="m"><b>${s.mig} su ${s.voci.length}</b><small>migliorabili</small></div></div>
-<ul class="sxlist">${s.voci.map(t=>`<li><div class="sxt"><span class="sxd">${esc(t.desc||"(senza descrizione)")}</span>${t.categoria?`<small>${esc(t.categoria)}</small>`:""}</div><div class="sxr"><span class="sxm">${t.minuti!=null&&t.minuti!==""?fmtMin(t.minuti):"—"}</span>${sxMigTag(t)}</div></li>`).join("")}</ul></section>`;
+<ul class="sxlist">${s.voci.map(t=>`<li><div class="sxt"><span class="sxd">${esc(t.desc||"(senza descrizione)")}</span>${t.categoria||!unG?`<small>${[unG?"":sxBreve(String(t.done).slice(0,10)),esc(t.categoria||"")].filter(Boolean).join(" · ")}</small>`:""}</div><div class="sxr"><span class="sxm">${t.minuti!=null&&t.minuti!==""?fmtMin(t.minuti):"—"}</span>${sxMigTag(t)}</div></li>`).join("")}</ul></section>`;
   const zero=sxAree().filter(a=>!ST.some(s=>s.area==a));
-  $("body").innerHTML=head+tot+`<div class="sxgrid">${ST.map(card).join("")}</div>${zero.length?`<p class="sxpiede">Nessun imprevisto ${q=="ieri"?"ieri":"oggi"} in: ${zero.map(esc).join(" · ")}.</p>`:""}`}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-sxg]");if(!b)return;V.sxg=b.dataset.sxg;draw()});
+  $("body").innerHTML=head+tot+`<div class="sxgrid">${ST.map(card).join("")}</div>${zero.length?`<p class="sxpiede">Nessun imprevisto ${quando} in: ${zero.map(esc).join(" · ")}.</p>`:""}`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sxdal]");if(!b)return;V.sxDal=b.dataset.sxdal;draw()});
+document.addEventListener("change",e=>{if(e.target.id!="sxdal")return;const v=e.target.value;if(!v){V.sxDal="";draw();return}
+  if(v<SX_MIN){toast("Lo stand-up parte dal 10/12/2026: prima c'è solo lo storico.")}else if(v>TODAY){toast("Scegli un giorno fino a oggi.")}V.sxDal=v<SX_MIN?SX_MIN:v>TODAY?TODAY:v;draw()});
