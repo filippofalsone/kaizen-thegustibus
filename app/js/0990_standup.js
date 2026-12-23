@@ -1,5 +1,5 @@
 /* Kaizen The Gustibus – v2.25 · Scheda «Stand-up»: imprevisti per settore
-   - Periodo: da un giorno scelto fino a oggi (v2.25 beta 2). Di base parte da ieri; il lunedì da sabato,
+   - Periodo: da un giorno scelto fino a oggi (v2.25 beta 2). Di base parte da ieri; il lunedì da venerdì,
      così il fine settimana entra nello stand-up. Non prima del 10/12/2026: il passato resta nello storico.
    - Gli imprevisti chiusi nel giorno scelto sono raggruppati per area della Matrice RACI
      (l'area dell'attività scelta come categoria). Nessun nome di persona: si guarda
@@ -16,8 +16,8 @@ const sxTutti=()=>!!V.sxTutti&&isAdm();
 const sxDi=(t,p)=>t.owner==p||(t.members||[]).includes(p);
 const SX_MIN="2026-12-10";
 const sxIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-/* giorno di partenza proposto: ieri, oppure sabato se oggi è lunedì */
-function sxDalBase(oggi){const d=new Date((oggi||TODAY)+"T12:00:00");d.setDate(d.getDate()-(d.getDay()==1?2:1));const x=sxIso(d);return x<SX_MIN?SX_MIN:x}
+/* giorno di partenza proposto: ieri, oppure venerdì se oggi è lunedì */
+function sxDalBase(oggi){const d=new Date((oggi||TODAY)+"T12:00:00");d.setDate(d.getDate()-(d.getDay()==1?3:1));const x=sxIso(d);return x<SX_MIN?SX_MIN:x}
 function sxDal(){let x=V.sxDal||sxDalBase();if(x>TODAY)x=TODAY;if(x<SX_MIN)x=SX_MIN<TODAY?SX_MIN:TODAY;return x}
 function sxImprevisti(dal){return S.tasks.filter(t=>{if(t.status!="fatta"||!t.done||!sxIsImp(t))return false;const g=String(t.done).slice(0,10);return g>=dal&&g<=TODAY&&(sxTutti()||sxDi(t,V.me))})}
 /* nel menu in basso a sinistra, solo in questa scheda e per gli amministratori: «Tutto il team» */

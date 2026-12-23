@@ -1,5 +1,5 @@
 # Prova: scheda «Stand-up» – imprevisti per settore (v2.25)
-# Periodo dal giorno scelto fino a oggi (di base ieri, il lunedì da sabato; mai prima del 10/12/2026); settori = aree della Matrice RACI; niente nomi; persona scelta in basso a sinistra
+# Periodo dal giorno scelto fino a oggi (di base ieri, il lunedì da venerdì; mai prima del 10/12/2026); settori = aree della Matrice RACI; niente nomi; persona scelta in basso a sinistra
 # oppure «Tutto il team» (solo amministratori, solo in questa scheda).
 import os,sys,json
 QUI=os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ok('Imprevisto SXC' not in t,'non vede quelli di un collega')
     ok('Imprevisto SXF' not in t,'gli annullati non contano')
     ok('Imprevisto SXG' not in t,'di base il periodo parte da ieri: tre giorni fa non c\'è')
-    ok(pg.evaluate("sxDalBase('2026-12-21')")=='2026-12-19','il lunedì il periodo parte da sabato')
+    ok(pg.evaluate("sxDalBase('2026-12-21')")=='2026-12-18','il lunedì il periodo parte da venerdì')
     ok(pg.evaluate("sxDalBase('2026-12-23')")=='2026-12-22','negli altri giorni parte da ieri')
     ok(pg.get_attribute('#sxdal','min')=='2026-12-10' and pg.get_attribute('#sxdal','max')==pg.evaluate('TODAY'),'si può scegliere dal 10/12/2026 fino a oggi')
     ok(f"Imprevisti di {I['p0']}" in t,'in alto si capisce di chi sono gli imprevisti')
