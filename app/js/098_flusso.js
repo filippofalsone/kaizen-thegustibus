@@ -38,18 +38,36 @@ function flLista(i){const x=(window.FL_G||[])[+i];if(!x)return;const M=FL_M[V.fm
 <div class="acts"><button type="button" class="btn p" id="flx">Chiudi</button></div>`;
   d.querySelector("#flx").onclick=()=>d.close();d.showModal()}
 
-/* ---------- 2. Legge di Little ---------- */
-function flLittle(){const GG=28,dal=new Date(flDay(TODAY)-GG*864e5).toISOString().slice(0,10);
-  const wip=S.tasks.filter(t=>t.status=="aperta").length;
+/* ---------- 2. Legge di Little (v2.26: un numero in evidenza, una riga di spiegazione, un dettaglio da aprire) ----------
+   Le chiusure al giorno sono la media delle ultime 4 settimane divisa per i giorni di calendario (28), non lavorativi:
+   per questo il tempo è in "giorni". */
+const FL_GG=28;
+function flLittleDati(){const GG=FL_GG,dal=new Date(flDay(TODAY)-GG*864e5).toISOString().slice(0,10);
+  const aperte=S.tasks.filter(t=>t.status=="aperta");
   const chiuse=S.tasks.filter(t=>t.status=="fatta"&&t.done&&t.done>dal&&t.done<=TODAY);
-  const thr=chiuse.length/GG;const prev=thr>0?wip/thr:null;
-  const lv=chiuse.map(flLead).filter(v=>v!=null&&v>=0);const real=lv.length?lv.reduce((a,b)=>a+b,0)/lv.length:null;
-  const scad=S.tasks.filter(t=>t.status=="aperta"&&t.due&&t.due<TODAY).length;
-  let msg="";if(prev!=null&&real!=null){if(prev>real*1.3)msg=`Il tempo previsto dalla legge (${flNum(prev)} giorni) è più alto di quello osservato (${flNum(real)}): le attività aperte stanno crescendo più in fretta di quanto se ne chiudono. Prima di aprirne di nuove conviene chiudere quelle in corso.`;else if(prev<real*0.7)msg=`Il tempo previsto (${flNum(prev)} giorni) è più basso di quello osservato (${flNum(real)}): le attività aperte stanno diminuendo, il flusso sta migliorando.`;else msg=`Previsto e osservato sono vicini: il flusso è stabile.`}
-  const k=(b,s,c)=>`<div class="kpi${c?" "+c:""}"><b>${b}</b><span>${s}</span></div>`;
-  return`<div class="kpis kpi4">${k(wip,"attività aperte ora (lavoro in corso)",scad?"":"")}${k(flNum(thr*7),"chiuse a settimana (media ultime 4 settimane)")}${k(prev==null?"—":flNum(prev)+" gg","tempo di attraversamento previsto")}${k(real==null?"—":flNum(real)+" gg","tempo medio osservato, dall'apertura alla chiusura")}</div>
-<p class="flmsg">${msg||"Servono attività chiuse nelle ultime 4 settimane per il calcolo."}${scad?` Delle ${wip} aperte, <b>${scad}</b> sono già scadute.`:""}</p>
-<p class="note" style="margin-top:4px">Legge di Little: tempo di attraversamento = lavoro in corso ÷ attività chiuse al giorno. Con ${wip} aperte e ${flNum(thr)} chiuse al giorno, una nuova attività aspetta in media ${prev==null?"—":flNum(prev)} giorni. Per accorciare i tempi ci sono solo due leve: chiudere di più o tenere meno attività aperte insieme.</p>`}
+  /* aperte nel periodo; non conta le attività importate già chiuse (data di apertura dopo la chiusura) */
+  const nuove=S.tasks.filter(t=>{if(t.status=="annullata"||!t.created_at)return false;const c=String(t.created_at).slice(0,10);return c>dal&&c<=TODAY&&!(t.done&&t.done<c)}).length;
+  const thr=chiuse.length/GG,tempo=thr>0?aperte.length/thr:null;
+  const lv=chiuse.map(flLead).filter(v=>v!=null&&v>=0),real=lv.length?lv.reduce((x,y)=>x+y,0)/lv.length:null;
+  const soglia=tempo==null?null:Math.max(1,Math.round(tempo*3));
+  const ferme=soglia==null?0:aperte.filter(t=>t.created_at&&flGg(t.created_at,TODAY)>soglia).length;
+  return{aperte:aperte.length,chiuse:chiuse.length,thr,tempo,nuove,real,soglia,ferme,scad:aperte.filter(t=>t.due&&t.due<TODAY).length}}
+function flLittle(){const D=flLittleDati();
+  if(D.tempo==null)return`<div class="fll"><div class="fllt">Tempo medio di attraversamento</div><div class="flln">—</div><p class="flmsg">Dato non disponibile: nessuna attività chiusa nel periodo (ultime 4 settimane).</p></div>`;
+  const avvisi=[];
+  if(D.nuove>D.chiuse)avvisi.push(`Le attività aperte stanno aumentando (${D.nuove} aperte e ${D.chiuse} chiuse nelle ultime 4 settimane): il tempo reale potrebbe essere più lungo di quello stimato.`);
+  if(D.ferme)avvisi.push(`${D.ferme} ${D.ferme==1?"attività è aperta":"attività sono aperte"} da più di ${D.soglia} giorni.`);
+  return`<div class="fll"><div class="fllt">Tempo medio di attraversamento</div>
+<div class="flln">${flNum(D.tempo)} <small>giorni</small></div>
+<div class="flls">${D.aperte} attività aperte ÷ ${flNum(D.thr)} chiuse al giorno <span class="off">· media delle ultime 4 settimane</span></div>
+<p class="fllh">Per accorciarlo, tieni meno attività aperte insieme o chiudine di più ogni giorno. Parti dalla prima.</p>
+${avvisi.map(x=>`<p class="flmsg fllw">${x}</p>`).join("")}
+<details class="flld"><summary>Come si calcola?</summary>
+<p>È la legge di Little: attività aperte ÷ attività chiuse al giorno. Indica quanto impiega in media un'attività dall'apertura alla chiusura. È una stima affidabile quando aperture e chiusure si equivalgono.</p>
+<p>Le chiusure al giorno sono la media delle ultime 4 settimane: ${D.chiuse} attività chiuse ÷ ${FL_GG} giorni di calendario (sabati e domeniche compresi). Nello stesso periodo ne sono state aperte ${D.nuove}.</p>
+${D.real!=null?`<p>Tempo medio osservato sulle attività chiuse nel periodo, dall'apertura alla chiusura: ${flNum(D.real)} giorni.</p>`:""}
+<p>Attività ferme: aperte da più del triplo del tempo medio (oggi ${D.soglia} giorni).${D.scad?` Delle ${D.aperte} aperte, ${D.scad} sono già scadute.`:""}</p>
+</details></div>`}
 
 /* ---------- 3. Carta di controllo (XmR sui giorni dall'apertura alla chiusura) ---------- */
 function flCarta(){const tp=V.ftp||"";
