@@ -46,9 +46,9 @@ function csApply(){
   for(const g of G){const s=g.s;let nuova=null;
     if(s&&SEL.d[s.id]){const id=nextStoryId();nuova=Object.assign({},s,{id,title:s.title+" (seguito)",phase:"In corso",start:TODAY,due:s.due&&s.due>nr?s.due:nr,bozza:false,pubblica_dal:"",created_at:now});["updated_at","updated_by","creato_da"].forEach(k=>delete nuova[k]);nuova.members=(s.members||[]).slice();S.stories.push(nuova)}
     for(const t of g.aperti){const v=SEL.t[t.id];if(!v)continue;c++;
-      if(v=="chiudi"){if(SEL.k[t.id]=="annullata")t.status="annullata";else{t.status="fatta";t.done=r<TODAY?r:TODAY;t.minuti=+(SEL.m[t.id]??t.minuti);t.migliorabile=SEL.g[t.id]??t.migliorabile}}
+      if(v=="chiudi"){if(SEL.k[t.id]=="annullata")t.status="annullata";else{t.status="fatta";t.done=r<TODAY?r:TODAY;chiusoSet(t,chAlPosto(t)?"Chiuso in retrospettiva":"");t.minuti=+(SEL.m[t.id]??t.minuti);t.migliorabile=SEL.g[t.id]??t.migliorabile}}
       else{t.riportata_da=t.riportata_da||r;t.riporti=(+t.riporti||0)+1;t.due=nr;if(nuova)t.story=nuova.id;else if(s&&s.phase!="Chiusa"&&s.due&&s.due<nr)s.due=nr}}
-    if(nuova)s.phase="Chiusa"}
+    if(nuova&&s.phase!="Chiusa"){s.phase="Chiusa";chiusoSet(s,chAlPosto(s)?"Chiusa in retrospettiva":"")}}
   V.csSel=null;save();draw();toast(`Sprint del ${itF(r)} chiuso: ${nC} chiusi, ${nR} riportati${nD?`, ${nD} storie divise`:""}.`)
 }
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;

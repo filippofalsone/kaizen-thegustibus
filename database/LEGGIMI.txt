@@ -44,6 +44,7 @@ non servono per un database nuovo, il file 00 contiene già il loro risultato)
   27_unifica_manutenzione.sql attività "Manuetenzione" (scritta male) unita in "Manutenzioni" (dic 2026)
   28_allinea_permessi.sql     toglie permessi che l'app non usa (svuotare tabelle, collegamenti, controlli) e la tabella di appoggio backup_manuel_aggiornamento (v2.19)
   29_vedi_come.sql            gli amministratori possono leggere il momento "novità viste" di tutti, per "vedi come" (v2.23)
+  30_chiuso_da.sql            storie e sotto-task: chi li ha chiusi, quando e perché (se al posto del responsabile); recupera chi e quando dallo storico (v2.27)
 
 REGOLE
   - Ogni modifica prima nel progetto di prova, poi in produzione.

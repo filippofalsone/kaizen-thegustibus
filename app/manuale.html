@@ -39,9 +39,9 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </style>
 </head>
 <body>
-<header class="top"><b>Manuale d'uso <small>Kaizen The Gustibus · v2.26</small></b><a href="./">← Torna all'app</a></header>
+<header class="top"><b>Manuale d'uso <small>Kaizen The Gustibus · v2.27</small></b><a href="./">← Torna all'app</a></header>
 <div class="ttl"><h1>Manuale d'uso – App Kaizen The Gustibus</h1>
-<p class="ver">Versione 2.26 del 23 dicembre 2026 · valida per l'app Kaizen The Gustibus v2.26</p>
+<p class="ver">Versione 2.27 del 27 dicembre 2026 · valida per l'app Kaizen The Gustibus v2.27</p>
 </div>
 <div class="wrap">
 <nav class="idx" id="indice" aria-label="Indice"><h2>Indice</h2><ol><li><a href="#a-cosa-serve">A cosa serve</a></li><li><a href="#primo-accesso">Primo accesso</a></li><li><a href="#la-schermata-principale">La schermata principale</a></li><li><a href="#il-mio-andamento">Il mio andamento</a></li><li><a href="#kaizen-plan-le-attivita">Kaizen Plan: le attività</a></li><li><a href="#storie-gli-obiettivi">Storie: gli obiettivi</a></li><li><a href="#stand-up">Stand-up: imprevisti per settore</a></li><li><a href="#gantt">Gantt</a></li><li><a href="#retrospettive">Retrospettive</a></li><li><a href="#persone-e-amministratore">Team e amministrazione</a></li><li><a href="#buone-abitudini-privacy-e-sicurezza">Buone abitudini, privacy e sicurezza</a></li><li><a href="#domande-frequenti">Domande frequenti</a></li><li><a href="#versioni">Versioni</a></li></ol></nav>
@@ -123,6 +123,7 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </ul>
 <p>Nelle schede la data in rosso indica un'attività scaduta. Sotto ogni attività vedi il responsabile (evidenziato) e le altre persone coinvolte. <strong>Responsabile e chi l'ha creato sono due cose diverse</strong>: il responsabile è chi deve fare l'attività e segnarla come fatta. Nel modulo di storie e sotto-task, sotto il campo <strong>Responsabile (chi lo fa e lo chiude)</strong>, c'è sempre scritto <strong>Creato da:</strong> chi l'ha inserito e quando: lo registra l'app e non si cambia. Sulla scheda della storia la prima riga dice quando e da chi è stata inserita, per esempio <strong>ST-83 · inserita alle 11:59 da Luigi · scadenza 22/12/2026</strong>; nel Kaizen Plan, ordinato per data di inserimento, i sotto-task mostrano "inserito alle 14:25 da …", altrimenti "creato da …" quando l'ha inserito una persona diversa dal responsabile. Quando scegli come responsabile un collega, l'app ti avvisa: "Il responsabile sarà …". Su storie e sotto-task già creati il responsabile lo possono cambiare solo <strong>chi li ha creati, il responsabile attuale e gli amministratori</strong>: per gli altri il campo è bloccato, così nessuno lo sposta per sbaglio.</p>
 <p><strong>Segnare un'attività come fatta (chiudere un sotto-task).</strong> Tocca il cerchio a sinistra: diventa ✓ e si registra la data di oggi. Si apre una finestrella che chiede quanti minuti ti ha richiesto (tocca 5, 10, 15, 30… o scrivi il numero) e se l'attività è <strong>migliorabile</strong> (Sì o No): sono <strong>obbligatori tutti e due</strong>, senza non si chiude. La domanda sul migliorabile si fa solo qui, al momento della chiusura. Quando l'attività è chiusa compare per qualche secondo il messaggio <strong>✓ Segnato come fatto</strong>. Se l'hai segnata per errore tocca di nuovo la ✓: l'app chiede <strong>Riaprire il sotto-task?</strong> e lo riapre solo se tocchi <strong>Riapri</strong>.</p>
+<p><strong>Chiudere al posto del responsabile.</strong> Se chiudi un sotto-task o una storia di cui non sei il responsabile, l'app ti chiede anche <b>perché</b>: "L'ho fatta io al suo posto", "Non serve più", "Era un doppione" oppure "Altro…" con una riga da scrivere. Senza motivo non si chiude. Minuti e migliorabile li metti tu che chiudi. Sulla scheda chiusa compare "chiuso da Nome il gg/mm/aaaa ore hh.mm · motivo: …", e il responsabile lo trova nelle Novità. Se chiude il responsabile non compare niente in più. Se l'attività viene riaperta, la scritta sparisce. Chi e quando li registra il database da solo; per le attività chiuse prima di questa versione sono stati recuperati dallo storico (il motivo lì non c'è). Nella chiusura dello sprint in retrospettiva il motivo è "Chiuso in retrospettiva".</p>
 <p><strong>Aggiungere un'attività</strong></p>
 <ol>
 <li>Tocca <strong>+ Nuovo sotto-task</strong>.</li>
@@ -371,6 +372,11 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.27</td>
+<td>27/12/2026</td>
+<td>"Chiusa da": chi chiude un sotto-task o una storia al posto del responsabile sceglie il motivo (obbligatorio) e mette minuti e migliorabile; sulla scheda compare "chiuso da Nome il gg/mm/aaaa ore hh.mm · motivo"; il responsabile lo trova nelle Novità. Chi e quando li registra il database (script 30_chiuso_da.sql), anche per le attività già chiuse, recuperati dallo storico.</td>
+</tr>
 <tr>
 <td>2.26</td>
 <td>23/12/2026</td>
