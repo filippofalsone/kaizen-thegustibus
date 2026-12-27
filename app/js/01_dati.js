@@ -23,7 +23,7 @@ if(ME)ME=S.people.find(p=>p.name==ME.name)||ME}
 let busy=Promise.resolve(),SAVESEQ=0;
 function save(){SAVESEQ++;busy=busy.then(sync,sync);return busy}
 /* v2.20: dopo ogni caricamento la "fotografia" è quella del database: al salvataggio si mandano solo le modifiche fatte qui,
-   mai righe vecchie lette prima (che potrebbero cancellare il lavoro di un collega o riaprire un sotto-task chiuso) */
+   mai righe vecchie lette prima (che potrebbero cancellare il lavoro di un collega o riaprire un task chiuso) */
 function snapDa(){TBL.forEach(tb=>{const cur={};(tb=="tasks"?S.tasks.concat(S.pm||[]):S[tb]).forEach(o=>{const r=toRow(tb,o);cur[r[KF[tb]]]=J(r)});SNAP[tb]=cur})}
 async function sync(){if(!sb)return;setSync("Salvataggio…",1);try{for(const tb of TBL){const cur={};(tb=="tasks"?S.tasks.concat(S.pm||[]):S[tb]).forEach(o=>{const r=toRow(tb,o);cur[r[KF[tb]]]=J(r)});
 const up=Object.keys(cur).filter(k=>SNAP[tb][k]!==cur[k]).map(k=>JSON.parse(cur[k]));const del=Object.keys(SNAP[tb]).filter(k=>!(k in cur));

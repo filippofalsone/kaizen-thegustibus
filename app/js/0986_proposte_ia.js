@@ -16,7 +16,7 @@ const PIA_STATO={usata:"proposta usata",modificata:"proposta modificata e usata"
 /* riquadro in Andamento */
 function piaDash(P){const L=piaMie(P);if(!L.length)return"";
   return`<div class="nvbox piabox"><div class="pmh"><b>✨ Claude IA ha proposto ${L.length==1?"una descrizione":L.length+" descrizioni"}</b><span class="off">Ogni notte Claude IA legge le descrizioni che non seguono la traccia (Perché · Che cosa fare · Quando è finito) e propone come scriverle. Tocca una riga per confrontare e scegliere.</span></div>
-${L.slice(0,15).map(p=>`<div class="nvrow piarow" data-piav="${esc(p.id)}"><small class="off piadt">${new Date(p.creata_at).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small><span class="piatx">✨ Proposta per ${p.tipo=="story"?"la storia":"il sotto-task"} <b>${esc(piaTit(p))}</b></span><span class="piago">Confronta ›</span></div>`).join("")}${L.length>15?`<p class="off" style="margin:6px 0 0">…e altre ${L.length-15}.</p>`:""}</div>`}
+${L.slice(0,15).map(p=>`<div class="nvrow piarow" data-piav="${esc(p.id)}"><small class="off piadt">${new Date(p.creata_at).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</small><span class="piatx">✨ Proposta per ${p.tipo=="story"?"la storia":"il task"} <b>${esc(piaTit(p))}</b></span><span class="piago">Confronta ›</span></div>`).join("")}${L.length>15?`<p class="off" style="margin:6px 0 0">…e altre ${L.length-15}.</p>`:""}</div>`}
 
 /* campo "Claude IA" nel modulo */
 function piaCampo(tipo,x){if(!x||!x.id)return"";const p=piaDi(tipo,x.id);if(!p)return"";
@@ -28,7 +28,7 @@ function piaCampo(tipo,x){if(!x||!x.id)return"";const p=piaDi(tipo,x.id);if(!p)r
 function piaApri(id){const p=(S.pia||[]).find(q=>q.id==id);if(!p)return;const x=piaEl(p);
   let d=document.getElementById("piadlg");if(!d){d=document.createElement("dialog");d.id="piadlg";d.className="aldlg piadlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   const attuale=x?(p.tipo=="story"?x.goal:x.note)||"":"",puo=piaPuo(p);
-  d.innerHTML=`<h3>✨ Claude IA · ${p.tipo=="story"?"storia":"sotto-task"}</h3><p class="off" style="margin:0 0 8px"><b>${esc(piaTit(p))}</b></p>
+  d.innerHTML=`<h3>✨ Claude IA · ${p.tipo=="story"?"storia":"task"}</h3><p class="off" style="margin:0 0 8px"><b>${esc(piaTit(p))}</b></p>
 ${p.problemi?`<p class="note" style="margin:0 0 8px">Cosa non seguiva la traccia: ${esc(p.problemi)}</p>`:""}
 <div class="piacmp"><div><div class="piah">✍️ Scritta a mano${attuale.trim()!=String(p.testo_originale||"").trim()?' <span class="off">(come è ora)</span>':""}</div><div class="piat">${esc(attuale)||'<span class="off">(vuota)</span>'}</div></div>
 <div><div class="piah">✨ Proposta di Claude IA</div><div class="piat piap">${esc(p.testo_proposto)}</div></div></div>

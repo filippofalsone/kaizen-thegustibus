@@ -1,6 +1,6 @@
 # App Kaizen – The Gustibus
 
-Web app per il miglioramento continuo (Kaizen) del team The Gustibus: storie, sotto-task, Kaizen Plan, Gantt, retrospettive, matrice RACI, statistiche e analisi del flusso.
+Web app per il miglioramento continuo (Kaizen) del team The Gustibus: storie, task, Kaizen Plan, Gantt, retrospettive, matrice RACI, statistiche e analisi del flusso.
 Sviluppata da XAgile Srls.
 
 - **Produzione:** https://www.xagile.eu/thegustibus (database Supabase `duvhbvmiimwytxtnnbnx`)

@@ -29,11 +29,11 @@ function flPareto(){const M=FL_M[V.fm||"imp"],L=flDone().filter(M.f),g={};
   return`<div class="flhd">${sel}</div>
 <p class="flmsg"><b>${nV} ${perArea?(nV==1?"area":"aree"):(nV==1?"categoria":"categorie")} su ${arr.length}</b> (${pc}%) ${nV==1?"fa":"fanno"} circa l'80% ${M.cosa}: ${M.u=="min"?fmtMin(tot):tot} in tutto. È lì che conviene intervenire per prime.</p>
 <div class="paret">${arr.map((x,i)=>`<button type="button" class="prow${x.vit?" vit":""}" data-flg="${i}" title="Vedi l'elenco"><span class="pk">${esc(x.k)}</span><span class="pb"><i style="width:${Math.max(2,Math.round(x.v/mx*100))}%"></i></span><span class="pv">${fv(x.v)}</span><span class="pc">${Math.round(x.cum)}%</span></button>`).join("")}</div>
-<p class="note" style="margin-top:4px">Le barre sono ordinate dalla più grande. La percentuale a destra è il cumulato: le righe evidenziate sono le poche ${perArea?"aree":"categorie"} che insieme arrivano all'80%. Tocca una riga per vedere i sotto-task.${perArea&&arr.some(x=>x.k.startsWith("Area non indicata"))?" Le righe \"Area non indicata\" sono categorie vecchie che non fanno parte dell'elenco della matrice RACI: si sistemano assegnando loro un'area.":""}</p>`}
+<p class="note" style="margin-top:4px">Le barre sono ordinate dalla più grande. La percentuale a destra è il cumulato: le righe evidenziate sono le poche ${perArea?"aree":"categorie"} che insieme arrivano all'80%. Tocca una riga per vedere i task.${perArea&&arr.some(x=>x.k.startsWith("Area non indicata"))?" Le righe \"Area non indicata\" sono categorie vecchie che non fanno parte dell'elenco della matrice RACI: si sistemano assegnando loro un'area.":""}</p>`}
 function flLista(i){const x=(window.FL_G||[])[+i];if(!x)return;const M=FL_M[V.fm||"imp"];
   let d=document.getElementById("fldlg");if(!d){d=document.createElement("dialog");d.id="fldlg";d.className="aldlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   const L=x.ids.map(id=>S.tasks.find(t=>t.id==id)).filter(Boolean).sort((a,b)=>a.done<b.done?1:-1);
-  d.innerHTML=`<h3>${esc(x.k)}</h3><p class="off" style="margin:0 0 6px">${M.lab} · ${flPer().lab} · ${L.length} sotto-task</p>
+  d.innerHTML=`<h3>${esc(x.k)}</h3><p class="off" style="margin:0 0 6px">${M.lab} · ${flPer().lab} · ${L.length} task</p>
 <ul class="fllist">${L.map(t=>`<li><button type="button" class="allink" data-fle="${esc(t.id)}">${esc(t.desc)}</button><span class="off"> · ${esc(t.owner||"")} · ${itW(t.done)}${+t.minuti>0?" · "+fmtMin(t.minuti):""}</span></li>`).join("")}</ul>
 <div class="acts"><button type="button" class="btn p" id="flx">Chiudi</button></div>`;
   d.querySelector("#flx").onclick=()=>d.close();d.showModal()}
@@ -63,7 +63,7 @@ function flLittle(){const D=flLittleDati();
 <p class="fllh">Per accorciarlo, tieni meno attività aperte insieme o chiudine di più ogni giorno. Parti dalla prima.</p>
 ${avvisi.map(x=>`<p class="flmsg fllw">${x}</p>`).join("")}
 <details class="flld"><summary>Che cos'è e come si calcola?</summary>
-<p><b>Che cos'è.</b> Il tempo di attraversamento è quanto passa, in media, da quando un'attività viene aperta a quando viene chiusa, attesa compresa: non solo il tempo in cui qualcuno ci lavora. Un sotto-task inserito lunedì e chiuso giovedì ha un tempo di attraversamento di 3 giorni, anche se il lavoro vero è durato mezz'ora: gli altri giorni è rimasto in attesa dietro ad altre attività.</p>
+<p><b>Che cos'è.</b> Il tempo di attraversamento è quanto passa, in media, da quando un'attività viene aperta a quando viene chiusa, attesa compresa: non solo il tempo in cui qualcuno ci lavora. Un task inserito lunedì e chiuso giovedì ha un tempo di attraversamento di 3 giorni, anche se il lavoro vero è durato mezz'ora: gli altri giorni è rimasto in attesa dietro ad altre attività.</p>
 <p><b>Un esempio.</b> È come la fila alla cassa: se davanti a te ci sono 20 persone e la cassiera ne serve 5 al minuto, aspetti circa 4 minuti. Allo stesso modo, più attività sono aperte insieme e più ognuna aspetta prima di essere chiusa.</p>
 <p><b>Come si calcola.</b> È la legge di Little: attività aperte ÷ attività chiuse al giorno. Indica quanto impiega in media un'attività dall'apertura alla chiusura. È una stima affidabile quando aperture e chiusure si equivalgono.</p>
 <p>Le chiusure al giorno sono la media delle ultime 4 settimane: ${D.chiuse} attività chiuse ÷ ${FL_GG} giorni di calendario (sabati e domeniche compresi). Nello stesso periodo ne sono state aperte ${D.nuove}.</p>
@@ -77,8 +77,8 @@ function flCarta(){const tp=V.ftp||"";
   const pts=all.map(t=>({t,v:flLead(t)})).filter(p=>p.v!=null&&p.v>=0).sort((a,b)=>a.t.done<b.t.done?-1:a.t.done>b.t.done?1:0);
   const esc_=all.length-pts.length;
   const sel=`<select id="fltp" aria-label="Tipo di attività"><option value="">Tutti i tipi</option>${FL_TP.map(x=>`<option${tp==x?" selected":""}>${x}</option>`).join("")}</select>`;
-  const nota=esc_?` ${esc_} sotto-task non sono contati perché importati senza la data di apertura vera.`:"";
-  if(pts.length<5)return`<div class="flhd">${sel}</div><p class="note">Servono almeno 5 sotto-task chiusi nel periodo per disegnare la carta.${nota}</p>`;
+  const nota=esc_?` ${esc_} task non sono contati perché importati senza la data di apertura vera.`:"";
+  if(pts.length<5)return`<div class="flhd">${sel}</div><p class="note">Servono almeno 5 task chiusi nel periodo per disegnare la carta.${nota}</p>`;
   const v=pts.map(p=>p.v),n=v.length,m=v.reduce((a,b)=>a+b,0)/n;let mr=0;for(let i=1;i<n;i++)mr+=Math.abs(v[i]-v[i-1]);mr/=n-1;
   const ucl=m+2.66*mr,lcl=Math.max(0,m-2.66*mr);const fuori=pts.filter(p=>p.v>ucl);
   const W=600,H=220,L=40,Rr=W-14,T=14,B=H-30,mx=Math.max(ucl*1.1,...v,1);
@@ -92,10 +92,10 @@ ${hl(ucl,"#d6312b","limite alto",1)}${lcl>0?hl(lcl,"#d6312b","limite basso",1):"
 ${pts.map((p,i)=>{const o=p.v>ucl;return`<circle cx="${px(i)}" cy="${py(p.v)}" r="${o?5:3}" fill="${o?"#d6312b":"#2e75b6"}"${o?` data-edit="${esc(p.t.id)}" style="cursor:pointer"`:""}><title>${esc(p.t.desc)} · ${p.v} gg · ${it(p.t.done)}</title></circle>`}).join("")}
 <text x="${L}" y="${H-10}" font-size="11" fill="currentColor" opacity=".6">${itY(lab0)}</text><text x="${Rr}" y="${H-10}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${itY(lab1)}</text></svg>`;
   return`<div class="flhd">${sel}</div>
-<p class="flmsg">${n} sotto-task chiusi: in media <b>${flNum(m)} giorni</b> dall'apertura alla chiusura. ${fuori.length?`<b class="late-t">${fuori.length} fuori dal limite alto</b> (oltre ${flNum(ucl)} giorni): sono casi speciali da capire in retrospettiva.`:"Nessuno è fuori dai limiti: la variazione è quella normale del processo."}</p>
+<p class="flmsg">${n} task chiusi: in media <b>${flNum(m)} giorni</b> dall'apertura alla chiusura. ${fuori.length?`<b class="late-t">${fuori.length} fuori dal limite alto</b> (oltre ${flNum(ucl)} giorni): sono casi speciali da capire in retrospettiva.`:"Nessuno è fuori dai limiti: la variazione è quella normale del processo."}</p>
 ${svg}
 ${fuori.length?`<div class="scroll"><table><thead><tr><th>Fuori limite</th><th>Responsabile</th><th>Chiusa</th><th style="text-align:right">Giorni</th></tr></thead><tbody>${fuori.sort((a,b)=>b.v-a.v).slice(0,15).map(p=>`<tr data-edit="${esc(p.t.id)}" style="cursor:pointer"><td>${esc(p.t.desc)}</td><td>${esc(p.t.owner||"")}</td><td>${itW(p.t.done)}</td><td class="n">${p.v}</td></tr>`).join("")}</tbody></table></div>`:""}
-<p class="note" style="margin-top:4px">Ogni punto è un sotto-task chiuso, in ordine di chiusura. La linea blu è la media; le linee rosse sono i limiti di controllo (media ± 2,66 volte la differenza media tra due punti vicini). I punti dentro i limiti sono variazione normale: non si inseguono uno per uno. I punti rossi sono cause speciali: toccali per aprirli.${nota}</p>`}
+<p class="note" style="margin-top:4px">Ogni punto è un task chiuso, in ordine di chiusura. La linea blu è la media; le linee rosse sono i limiti di controllo (media ± 2,66 volte la differenza media tra due punti vicini). I punti dentro i limiti sono variazione normale: non si inseguono uno per uno. I punti rossi sono cause speciali: toccali per aprirli.${nota}</p>`}
 
 /* ---------- sezione completa, nelle Statistiche ---------- */
 function flussoSec(){if(!isAdm())return"";const p=V.fp||"3";

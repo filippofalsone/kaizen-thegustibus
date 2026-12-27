@@ -55,6 +55,6 @@ try: r=json.loads(out.stdout.strip().splitlines()[-1])
 except Exception: r={}
 ok(bool(r) and 'ERRORE' not in out.stdout,'ripristino eseguito due volte senza errori')
 ok(r.get('st')==5 and r.get('mx')==5,f"storico identico al backup, nessuna riga in più ({r.get('st')}, ultima {r.get('mx')})")
-ok(r.get('i')==4 and r.get('a')==1 and r.get('p')==1 and r.get('t')==len(data['tasks']),'impostazioni, allegati, proposte e sotto-task ripristinati')
+ok(r.get('i')==4 and r.get('a')==1 and r.get('p')==1 and r.get('t')==len(data['tasks']),'impostazioni, allegati, proposte e task ripristinati')
 shutil.rmtree(tmp,ignore_errors=True)
 print('RISULTATO:','tutto ok ✅' if not ko else 'errori ❌ '+'; '.join(ko));sys.exit(1 if ko else 0)

@@ -42,7 +42,7 @@ with sync_playwright() as p:
         pg.click('#fsbtn');pg.wait_for_timeout(100);pg.fill('#fsq','');pg.click('#fslist .spopt[data-sv="__new"]');pg.wait_for_timeout(150)
         ok(pg.evaluate("$('fs').value")=='__new' and pg.is_visible('#nsbox'),'"Crea una nuova storia" funziona ancora')
         pg.evaluate("$('dlg').close()")
-        # usate di recente: dopo aver salvato un sotto-task in una storia
+        # usate di recente: dopo aver salvato un task in una storia
         pg.evaluate(f"S.tasks.push({{id:'tr1',desc:'r',story:'{altra['id']}',owner:ME.name,members:[],status:'aperta',created_at:'2099-01-01T00:00:00Z'}})")
         pg.evaluate("taskForm(null)");pg.wait_for_timeout(200)
         rec=pg.eval_on_selector_all('#fslist .spopt[data-sg="r"]','x=>x.map(e=>e.dataset.sv)')

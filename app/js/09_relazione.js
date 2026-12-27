@@ -2,7 +2,7 @@
 
 /* ---------- Dati del ciclo ---------- */
 function cicloDi(r){const rs=R(),i=rs.indexOf(r);return{r,from:i>0?rs[i-1]:""}}
-/* sotto-task che appartengono al ciclo che si chiude con la retro r */
+/* task che appartengono al ciclo che si chiude con la retro r */
 function nelCiclo(t,r){if(t.status=="annullata")return false;return t.status=="fatta"?!!(t.done&&cyc(t.done)==r):!!(t.due&&cyc(t.due)==r)}
 /* chi ha coinvolto chi: {coppie:{"A|B":n}, da:{A:n}, a:{B:n}} */
 function incroci(r){const c={},da={},a={};S.tasks.filter(t=>nelCiclo(t,r)).forEach(t=>{(t.members||[]).forEach(m=>{if(!m||m==t.owner||m=="Tutti"||t.owner=="Tutti")return;const k=t.owner+"|"+m;c[k]=(c[k]||0)+1;da[t.owner]=(da[t.owner]||0)+1;a[m]=(a[m]||0)+1})});return{coppie:c,da,a}}
@@ -76,9 +76,9 @@ H1("4. Tempo per tipo di attività");
 const tp=Object.entries(D.tipi).sort((a,b)=>b[1].min-a[1].min||b[1].n-a[1].n);
 if(!tp.length)T("Nessuna attività fatta in questo ciclo.",{i:1});else o.push(wTab(["Tipo","Attività","Tempo","Quota del tempo"],tp.map(([k,v])=>[k,v.n,fmtMin(v.min),tMin?Math.round(v.min/tMin*100)+"%":"—"]),[3838,1600,2000,2200]));
 H1("5. Collaborazione con i colleghi");
-T("Sotto-task del ciclo in cui hai coinvolto altre persone, e quelli in cui ti hanno coinvolto.");
-o.push(wTab(["Ho coinvolto","Sotto-task"],D.hoC.length?D.hoC:[["Nessuno","—"]],[6400,3238]));
-o.push(wTab(["Sono stato coinvolto da","Sotto-task"],D.daC.length?D.daC:[["Nessuno","—"]],[6400,3238]));
+T("Task del ciclo in cui hai coinvolto altre persone, e quelli in cui ti hanno coinvolto.");
+o.push(wTab(["Ho coinvolto","Task"],D.hoC.length?D.hoC:[["Nessuno","—"]],[6400,3238]));
+o.push(wTab(["Sono stato coinvolto da","Task"],D.daC.length?D.daC:[["Nessuno","—"]],[6400,3238]));
 H1("6. Migliorabili e delegabili");
 if(!D.mig.length&&!D.del.length)T("Nessuna attività segnata come migliorabile o delegabile.",{i:1});
 D.mig.forEach(t=>o.push(wLi([["Migliorabile: ",{b:1}],[t.desc+(mm(t)?" ("+mm(t)+")":"")]])));
@@ -98,12 +98,12 @@ return`<div class="xpbox"><b>Relazione dello sprint (Word)</b><span class="off">
 
 /* ---------- Mappa degli incroci (solo amministratori) ---------- */
 function mappaBox(r){if(!(isAdm()))return"";const X=incroci(r);const R0=Object.keys(X.da).sort((a,b)=>X.da[b]-X.da[a]),C0=Object.keys(X.a).sort((a,b)=>X.a[b]-X.a[a]);
-const tot=Object.values(X.coppie).reduce((s,n)=>s+n,0);if(!tot)return`<h3 class="rh">Chi ha coinvolto chi</h3><p class="note">Nessun sotto-task condiviso in questo ciclo.</p>`;
+const tot=Object.values(X.coppie).reduce((s,n)=>s+n,0);if(!tot)return`<h3 class="rh">Chi ha coinvolto chi</h3><p class="note">Nessun task condiviso in questo ciclo.</p>`;
 const mx=Math.max(...Object.values(X.coppie));const ab=n=>n.split(" ").map((w,i)=>i?w[0]+".":w).join(" ");
 const silenti=active().filter(n=>!X.da[n]&&X.a[n]);
-return`<h3 class="rh">Chi ha coinvolto chi <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3><p class="note" style="margin-top:0">Righe: chi ha creato il sotto-task e ha coinvolto altri. Colonne: chi è stato coinvolto. Il numero è quanti sotto-task del ciclo hanno in comune.</p>
+return`<h3 class="rh">Chi ha coinvolto chi <span class="off" style="font-weight:400;font-size:13px">· solo amministratori</span></h3><p class="note" style="margin-top:0">Righe: chi ha creato il task e ha coinvolto altri. Colonne: chi è stato coinvolto. Il numero è quanti task del ciclo hanno in comune.</p>
 <div class="scroll"><table class="mx"><thead><tr><th class="mr">ha coinvolto ↓</th>${C0.map(c=>`<th class="mc" title="${esc(c)}"><span>${esc(ab(c))}</span></th>`).join("")}<th class="mc"><span>totale</span></th></tr></thead><tbody>
-${R0.map(rw=>`<tr><th class="mr">${esc(rw)}</th>${C0.map(c=>{const n=X.coppie[rw+"|"+c]||0;if(rw==c)return'<td class="me"></td>';if(!n)return'<td class="z">·</td>';const a=0.14+0.86*n/mx;return`<td class="mxc" data-mx="b" data-mxr="${esc(r)}" data-mxa="${esc(rw)}" data-mxb="${esc(c)}" title="${esc(rw)} ha coinvolto ${esc(c)} in ${n} sotto-task · tocca per vederli" style="background:rgba(37,125,224,${a.toFixed(2)});color:${a>0.55?"#fff":"var(--ink)"}">${n}</td>`}).join("")}<td class="tt">${X.da[rw]}</td></tr>`).join("")}
+${R0.map(rw=>`<tr><th class="mr">${esc(rw)}</th>${C0.map(c=>{const n=X.coppie[rw+"|"+c]||0;if(rw==c)return'<td class="me"></td>';if(!n)return'<td class="z">·</td>';const a=0.14+0.86*n/mx;return`<td class="mxc" data-mx="b" data-mxr="${esc(r)}" data-mxa="${esc(rw)}" data-mxb="${esc(c)}" title="${esc(rw)} ha coinvolto ${esc(c)} in ${n} task · tocca per vederli" style="background:rgba(37,125,224,${a.toFixed(2)});color:${a>0.55?"#fff":"var(--ink)"}">${n}</td>`}).join("")}<td class="tt">${X.da[rw]}</td></tr>`).join("")}
 <tr><th class="mr off">coinvolto in</th>${C0.map(c=>`<td class="tt">${X.a[c]}</td>`).join("")}<td class="tt">${tot}</td></tr></tbody></table></div>
 ${silenti.length?`<p class="note">Coinvolti ma non hanno mai coinvolto altri: ${silenti.map(esc).join(", ")}.</p>`:""}`}
 
@@ -132,7 +132,7 @@ const row={persona:p,retro:r,ore:v,updated_by:ME&&ME.email||null};try{const res=
 
 /* ---------- Matrice RACI: categorie e referenti (scheda Persone) ---------- */
 function raciBox(){const cs=S.cat||[];if(!cs.length&&!(isAdm()))return"";const adm=isAdm(),rcOn=typeof raciDi=="function"&&(S.raci||[]).some(x=>x.lettera!="A");const aree=[...new Set(cs.map(c=>c.area))];
-return`<h3 class="rh" id="raci">Matrice RACI: attività e referenti</h3><p class="note" style="margin-top:0">Le attività sono le categorie dei sotto-task. Il referente (A) viene aggiunto tra le persone coinvolte quando si sceglie l'attività.${rcOn?" Per ogni attività sono indicati anche chi esegue (R), chi va consultato prima (C) e chi va informato dopo (I): R, C e I si aggiornano dal file della Matrice.":""}${adm?" Le modifiche si salvano subito.":" La modificano gli amministratori."}</p>
+return`<h3 class="rh" id="raci">Matrice RACI: attività e referenti</h3><p class="note" style="margin-top:0">Le attività sono le categorie dei task. Il referente (A) viene aggiunto tra le persone coinvolte quando si sceglie l'attività.${rcOn?" Per ogni attività sono indicati anche chi esegue (R), chi va consultato prima (C) e chi va informato dopo (I): R, C e I si aggiornano dal file della Matrice.":""}${adm?" Le modifiche si salvano subito.":" La modificano gli amministratori."}</p>
 <div class="racisrch"><input type="search" id="raciQ" placeholder="🔍 Cerca attività o referente" value="${esc(V.raciQ||"")}" aria-label="Cerca nella Matrice RACI"><select id="raciRf" aria-label="Filtra per referente"><option value="">Tutti i referenti</option>${[...new Set((S.raci||[]).filter(x=>x.lettera=="A").map(x=>x.persona))].sort().map(n=>`<option${V.raciRf==n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${V.raciRf=="__none"?" selected":""}>Senza referente</option></select><span class="off" id="raciN"></span></div>
 <div class="scroll"><table class="raci"><thead><tr><th>Attività</th><th>Referente (A)</th>${rcOn?"<th>Esegue (R)</th><th>Consultati (C)</th><th>Informati (I)</th>":""}${adm?"<th>Attiva</th>":""}</tr></thead><tbody>
 ${aree.map(a=>`<tr class="sec" data-rarea="${esc(a)}"><td colspan="${(adm?3:2)+(rcOn?3:0)}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr data-rcid="${esc(c.id)}" data-rarea="${esc(a)}"${c.attiva?"":' class="off"'}><td>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${rcOn?["R","C","I"].map(l=>`<td class="rcx">${raciDi(c.id,l).map(esc).join(", ")||"·"}</td>`).join(""):""}${adm?`<td class="raciact"><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"> <button type="button" class="alx" data-raed="${esc(c.id)}" aria-label="Modifica ${esc(c.nome)}">✏️ Modifica</button></td>`:""}</tr>`}).join("")).join("")}
@@ -163,8 +163,8 @@ function raciEdit(id){if(!isAdm())return;const c=(S.cat||[]).find(x=>x.id==id);i
 <div><label for="reA">Area</label><select id="reA">${aree.map(a=>`<option${a==c.area?" selected":""}>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="reAn" placeholder="Nome della nuova area" hidden style="margin-top:6px"></div>
 <div><label for="reN">Attività</label><input id="reN" value="${esc(c.nome)}" required></div>
 <div><label for="reR">Referente (A)</label><select id="reR"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
-<div><label class="chk"><input type="checkbox" id="reOn"${c.attiva?" checked":""}> Attiva (compare nella tendina dei sotto-task)</label></div>
-<p class="note" style="margin:0">Usata da ${usi} sotto-task. ${usi?"Cambiando il nome si aggiornano anche quelli.":"Non è usata: si può eliminare."}</p>
+<div><label class="chk"><input type="checkbox" id="reOn"${c.attiva?" checked":""}> Attiva (compare nella tendina dei task)</label></div>
+<p class="note" style="margin:0">Usata da ${usi} task. ${usi?"Cambiando il nome si aggiornano anche quelli.":"Non è usata: si può eliminare."}</p>
 </div><div class="acts">${usi?"":'<button type="button" class="btn" id="reDel" style="margin-right:auto;color:#c0392b">Elimina</button>'}<button type="button" class="btn" id="cx">Annulla</button><button class="btn p">Salva</button></div>`,
   ()=>{const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),ref=$("reR").value,on=$("reOn").checked;
     if(!area||!nome){toast("Scrivi area e nome dell'attività.");return false}
@@ -185,8 +185,8 @@ async function raciEditSave(c,v){const by=ME.email||null,old=c.nome,oldRef=refOf
       S.raci=(S.raci||[]).filter(x=>!(x.categoria==c.id&&(x.lettera=="A"||x.persona==v.ref))).concat(v.ref?[{categoria:c.id,persona:v.ref,lettera:"A"}]:[])}
     S.cat.sort((a,b)=>a.area==b.area?(a.ordine||0)-(b.ordine||0):0);toast(`Attività “${v.nome}” aggiornata.`);draw()}
   catch(e){toast("Modifica non salvata: "+(e.message||e));draw()}}
-async function raciDel(c){if(S.tasks.some(t=>t.categoria==c.nome)){toast("È usata da alcuni sotto-task: disattivala invece di eliminarla.");return}
-  if(!confirm(`Eliminare l'attività “${c.nome}” dalla Matrice RACI?\nNon è usata da nessun sotto-task.`))return;
+async function raciDel(c){if(S.tasks.some(t=>t.categoria==c.nome)){toast("È usata da alcuni task: disattivala invece di eliminarla.");return}
+  if(!confirm(`Eliminare l'attività “${c.nome}” dalla Matrice RACI?\nNon è usata da nessun task.`))return;
   try{const r=await sb.from("categorie").delete().eq("id",c.id);if(r&&r.error)throw r.error;S.cat=S.cat.filter(x=>x.id!=c.id);S.raci=(S.raci||[]).filter(x=>x.categoria!=c.id);$("dlg").close();toast(`Attività “${c.nome}” eliminata.`);draw()}
   catch(e){toast("Attività non eliminata: "+(e.message||e))}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-raed]");if(b){e.preventDefault();raciEdit(b.dataset.raed)}});

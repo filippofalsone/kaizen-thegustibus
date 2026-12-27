@@ -26,7 +26,7 @@ with sync_playwright() as p:
         prima=pg.eval_on_selector_all('#body .card','x=>x.length')
         pg.check('#alf');pg.wait_for_timeout(250)
         vis=sorted(pg.evaluate("[...document.querySelectorAll('#body .card .t')].map(e=>e.dataset.edit)"))
-        ok(vis==ids,f'si vedono solo i sotto-task con allegati ({len(vis)} su {prima})')
+        ok(vis==ids,f'si vedono solo i task con allegati ({len(vis)} su {prima})')
         ok(pg.eval_on_selector_all('#body .card','x=>x.every(c=>c.querySelector(".altap"))'),'ogni riga ha la graffetta')
         ok(pg.evaluate("$('per').disabled") and pg.evaluate("V.sta")=='tutte','periodo ignorato e stato su Tutte')
         ok('on' in pg.get_attribute('.alfl','class'),'filtro evidenziato quando è attivo')

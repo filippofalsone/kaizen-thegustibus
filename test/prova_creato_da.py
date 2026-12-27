@@ -1,4 +1,4 @@
-# Prova: "creato da" (v2.24). Se chi inserisce un sotto-task o una storia non è il responsabile,
+# Prova: "creato da" (v2.24). Se chi inserisce un task o una storia non è il responsabile,
 # l'app lo mostra a tutti (riga del Kaizen Plan, modulo, scheda Storie), così non si confondono.
 import os,sys,json
 QUI=os.path.dirname(os.path.abspath(__file__))
@@ -25,20 +25,20 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     def riga(tid): return pg.evaluate(f"(()=>{{const b=document.querySelector('[data-edit=\"{tid}\"]');const r=b&&(b.closest('.card,.row,li,article,div.it')||b.parentElement.parentElement);return r?r.innerText:''}})()")
     ra=riga(info['a']);rc=riga(info['c'])
-    ok(f"creato da {info['Y']}" in ra,'sulla riga del sotto-task inserito da un collega c\'è "creato da"')
+    ok(f"creato da {info['Y']}" in ra,'sulla riga del task inserito da un collega c\'è "creato da"')
     ok('creato da' not in rc,'nessuna scritta se l\'ha creato il responsabile')
     pg.evaluate(f"taskForm(S.tasks.find(t=>t.id=={json.dumps(info['a'])}))");pg.wait_for_timeout(300)
     n=pg.inner_text('#foNota')
-    ok(f"Creato da: {info['Y']}" in n,'nel modulo del sotto-task: "Creato da" ('+n+')')
+    ok(f"Creato da: {info['Y']}" in n,'nel modulo del task: "Creato da" ('+n+')')
     ok('chi lo fa e lo chiude' in pg.inner_text('#frm'),'etichetta chiara: Responsabile (chi lo fa e lo chiude)')
     ok(not pg.evaluate("$('fo').disabled"),'il responsabile attuale può cambiare il responsabile')
     pg.evaluate("$('dlg').close()");pg.evaluate("taskForm(null)");pg.wait_for_timeout(300)
-    ok(pg.inner_text('#foNota').strip().startswith('Creato da: te') and 'Il responsabile sarà' not in pg.inner_text('#foNota'),'sotto-task nuovo per se stessi: solo "Creato da: te"')
+    ok(pg.inner_text('#foNota').strip().startswith('Creato da: te') and 'Il responsabile sarà' not in pg.inner_text('#foNota'),'task nuovo per se stessi: solo "Creato da: te"')
     pg.select_option('#fo',info['Y']);pg.wait_for_timeout(150)
     n=pg.inner_text('#foNota')
-    ok(f"Il responsabile sarà {info['Y']}" in n,'sotto-task nuovo assegnato a un collega: avviso chiaro su chi lo deve fare')
+    ok(f"Il responsabile sarà {info['Y']}" in n,'task nuovo assegnato a un collega: avviso chiaro su chi lo deve fare')
     pg.evaluate("$('dlg').close()")
-    # sotto-task di altri: né creato né responsabile -> il responsabile non si può cambiare (non amministratore)
+    # task di altri: né creato né responsabile -> il responsabile non si può cambiare (non amministratore)
     alt=pg.evaluate("(()=>{const t=S.tasks.find(t=>t.owner!=ME.name&&t.status=='aperta');t.creato_da=S.people.find(p=>p.name==t.owner).email;return t.id})()")
     pg.evaluate(f"taskForm(S.tasks.find(t=>t.id=={json.dumps(alt)}))");pg.wait_for_timeout(300)
     ok(pg.evaluate("$('fo').disabled") and 'possono cambiare solo' in pg.inner_text('#foNota'),'chi non l\'ha creato e non è responsabile non può cambiare il responsabile')

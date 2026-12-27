@@ -63,5 +63,5 @@ if 'errore' not in R:
     ok(R['s1b']['chiuso_da'] is None,'una storia annullata non risulta chiusa')
     ok(R['t2']['chiuso_da']=='paolo@esempio.it' and R['t2']['at']=='2026-12-12 10:00','dallo storico: l\'ultima chiusura, con chi e quando')
     ok(R['t2']['up']=='2026-12-12 10:00' and R['storico_uguale'],'il recupero non cambia «modificato il» e non scrive nello storico')
-    ok(R['trigger']==2,'la regola è attiva su storie e sotto-task dopo il recupero')
+    ok(R['trigger']==2,'la regola è attiva su storie e task dopo il recupero')
 print('ERRORI',ko);sys.exit(1 if ko else 0)

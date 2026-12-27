@@ -1,5 +1,5 @@
 /* Kaizen The Gustibus – v2.27 · «Chiusa da»
-   - Chi chiude una storia o un sotto-task al posto del responsabile sceglie un motivo (obbligatorio).
+   - Chi chiude una storia o un task al posto del responsabile sceglie un motivo (obbligatorio).
    - Sulla scheda chiusa: «chiuso da Nome il gg/mm/aaaa ore hh.mm» e il motivo, solo se ha chiuso un altro.
    - Il responsabile lo trova nelle Novità.
    Chi e quando li scrive il database (regola imposta_chiusura, script 30): qui si mettono subito
@@ -14,7 +14,7 @@ const chAltro=(x,k)=>chChiuso(x,k)&&!!x.chiuso_da&&!!x.owner&&x.owner!="Tutti"&&
 function chQuando(ts){const d=new Date(ts);if(isNaN(d))return"";return it4(dayOf(ts))+" ore "+String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")}
 function chiusoSet(x,motivo){if(!ME)return;x.chiuso_da=String(ME.email||"").toLowerCase()||null;x.chiuso_at=new Date().toISOString();x.chiuso_motivo=motivo||""}
 function chiusoClear(x){x.chiuso_da=null;x.chiuso_at="";x.chiuso_motivo=""}
-/* etichetta sulla scheda: k = "t" sotto-task, "s" storia */
+/* etichetta sulla scheda: k = "t" task, "s" storia */
 function chiusoTag(x,k){if(!chAltro(x,k))return"";const q=x.chiuso_at?" il "+chQuando(x.chiuso_at):"";
   return`<span class="chda" title="Il responsabile è ${esc(x.owner)}">${k=="s"?"chiusa":"chiuso"} da ${esc(chNome(x.chiuso_da))}${q}${x.chiuso_motivo?` · motivo: ${esc(x.chiuso_motivo)}`:""}</span>`}
 /* riquadro del motivo nei moduli di chiusura */
@@ -24,10 +24,10 @@ function chMotivoBind(f){const v=f.querySelector("#chmv");if(!v)return;let scelt
   v.oninput=()=>{f.querySelector("#chmerr").hidden=true}}
 /* restituisce il motivo, oppure null (e mostra l'errore) se manca */
 function chMotivoVal(f){const box=f.querySelector("#chmot");if(!box||box.hidden)return"";const v=String(f.querySelector("#chmv").value||"").trim();if(!v){f.querySelector("#chmerr").hidden=false;return null}return v}
-/* Novità per il responsabile: un'altra persona ha chiuso una sua storia o un suo sotto-task */
+/* Novità per il responsabile: un'altra persona ha chiuso una sua storia o un suo task */
 function chNovita(P,since){const out=[],em=String(P.email||"").toLowerCase();
   const nuovo=x=>x.owner==P.name&&x.chiuso_da&&String(x.chiuso_da).toLowerCase()!=em&&x.chiuso_at&&x.chiuso_at>since;
   const mot=x=>x.chiuso_motivo?`<br><span class="off">Motivo: ${esc(x.chiuso_motivo)}</span>`:"";
   S.stories.filter(x=>chChiuso(x,"s")&&nuovo(x)).forEach(x=>out.push({k:"s",id:x.id,when:x.chiuso_at,txt:`<b>${esc(chNome(x.chiuso_da))}</b> ha chiuso la tua storia <b>${esc(x.id)} – ${esc(x.title)}</b> il ${chQuando(x.chiuso_at)}${mot(x)}`}));
-  S.tasks.filter(t=>chChiuso(t,"t")&&nuovo(t)).forEach(t=>out.push({k:"t",id:t.id,when:t.chiuso_at,txt:`<b>${esc(chNome(t.chiuso_da))}</b> ha chiuso il tuo sotto-task <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""} il ${chQuando(t.chiuso_at)}${mot(t)}`}));
+  S.tasks.filter(t=>chChiuso(t,"t")&&nuovo(t)).forEach(t=>out.push({k:"t",id:t.id,when:t.chiuso_at,txt:`<b>${esc(chNome(t.chiuso_da))}</b> ha chiuso il tuo task <b>${esc(t.desc)}</b>${t.story?" · "+esc(t.story):""} il ${chQuando(t.chiuso_at)}${mot(t)}`}));
   return out}

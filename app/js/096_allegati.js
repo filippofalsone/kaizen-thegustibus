@@ -1,4 +1,4 @@
-/* Kaizen The Gustibus – Allegati a storie e sotto-task (v2.8) */
+/* Kaizen The Gustibus – Allegati a storie e task (v2.8) */
 const AL_MAX=10*1024*1024;
 const AL_EXT={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",heic:"image/heic",heif:"image/heif",txt:"text/plain",csv:"text/csv",
 doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -67,9 +67,9 @@ async function getAll(){try{const out=[];for(let f=0;;f+=1000){const{data,error}
 /* finestrella di sola lettura, aperta toccando 📎 sulle schede */
 function alView(key){const i=key.indexOf(":"),tipo=key.slice(0,i),rif=key.slice(i+1);const x=tipo=="story"?S.stories.find(s=>s.id==rif):S.tasks.find(t=>t.id==rif);
   let d=document.getElementById("aldlg");if(!d){d=document.createElement("dialog");d.id="aldlg";d.className="aldlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
-  const L=alOf(tipo,rif);d.innerHTML=`<h3>📎 Allegati</h3><p class="off" style="margin:0 0 6px">${tipo=="story"?"Storia":"Sotto-task"} ${esc(tipo=="story"?(x?x.id+" – "+x.title:rif):(x?x.desc:rif))}</p>
+  const L=alOf(tipo,rif);d.innerHTML=`<h3>📎 Allegati</h3><p class="off" style="margin:0 0 6px">${tipo=="story"?"Storia":"Task"} ${esc(tipo=="story"?(x?x.id+" – "+x.title:rif):(x?x.desc:rif))}</p>
 <ul class="allist">${L.map(a=>`<li><button type="button" class="allink" data-alo="${esc(a.id)}">${alIcon(a.mime)} ${esc(a.nome)}</button><span class="off"> · ${alSize(a.size||0)} · ${esc(alWho(a))}${a.created_at?" · "+it(String(a.created_at).slice(0,10)):""}</span></li>`).join("")||'<li class="off">Nessun allegato.</li>'}</ul>
-<p class="note" style="margin:6px 0 10px">Tocca il nome per vedere l'anteprima e, se serve, scaricarlo. Per aggiungere o togliere allegati apri ${tipo=="story"?"la storia":"il sotto-task"}.</p><div class="acts"><button type="button" class="btn p" id="alvx">Chiudi</button></div>`;
+<p class="note" style="margin:6px 0 10px">Tocca il nome per vedere l'anteprima e, se serve, scaricarlo. Per aggiungere o togliere allegati apri ${tipo=="story"?"la storia":"il task"}.</p><div class="acts"><button type="button" class="btn p" id="alvx">Chiudi</button></div>`;
   d.querySelector("#alvx").onclick=()=>d.close();d.showModal()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-alo],[data-ald],[data-alv],[data-alp]");if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.alv)alView(b.dataset.alv);else if(b.dataset.alo)alOpen(b.dataset.alo);else if(b.dataset.alp){if(ALP){ALP.files.splice(+b.dataset.alp,1);alRefresh()}}else alDel(b.dataset.ald)},true);
 document.addEventListener("change",e=>{if(e.target.id!="alfile")return;const fs=[...e.target.files];e.target.value="";if(fs.length)alPick(fs)});

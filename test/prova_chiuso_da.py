@@ -1,4 +1,4 @@
-# Prova: «chiusa da» (v2.27). Chi chiude un sotto-task o una storia al posto del responsabile
+# Prova: «chiusa da» (v2.27). Chi chiude un task o una storia al posto del responsabile
 # deve scegliere un motivo; la scheda mostra «chiuso da Nome il gg/mm/aaaa ore hh.mm · motivo»;
 # il responsabile lo trova nelle Novità; riaprendo si cancella; chi chiude il suo non vede niente di nuovo.
 import os,sys,json
@@ -24,9 +24,9 @@ with sync_playwright() as p:
     altro=pg.evaluate("(S.tasks.find(t=>t.status=='aperta'&&t.owner&&t.owner!=ME.name&&t.owner!='Tutti')||{}).id")
     mio=pg.evaluate("(S.tasks.find(t=>t.status=='aperta'&&t.owner==ME.name)||{}).id")
     resp=pg.evaluate(f"S.tasks.find(t=>t.id=={json.dumps(altro)}).owner")
-    # 1. sotto-task di un altro: motivo obbligatorio
+    # 1. task di un altro: motivo obbligatorio
     spunta(pg,altro)
-    ok(pg.locator('#chmot').is_visible() and resp in pg.inner_text('#chmot'),'chiudendo il sotto-task di un altro compare «Stai chiudendo al posto di …: perché?»')
+    ok(pg.locator('#chmot').is_visible() and resp in pg.inner_text('#chmot'),'chiudendo il task di un altro compare «Stai chiudendo al posto di …: perché?»')
     pg.click('[data-qmv="30"]');pg.select_option('#qmig','NO');pg.click('#frm button.btn.p');pg.wait_for_timeout(200)
     ok(pg.evaluate("$('dlg').open") and pg.locator('#chmerr').is_visible(),'senza motivo non si chiude')
     pg.click('[data-chm=""]');ok(pg.locator('#chmv').is_visible(),'«Altro…» apre la riga da scrivere')
@@ -44,15 +44,15 @@ with sync_playwright() as p:
     spunta(pg,altro);pg.click('#riap');pg.wait_for_timeout(300)
     t=pg.evaluate(f"S.tasks.find(t=>t.id=={json.dumps(altro)})")
     ok(t['status']=='aperta' and not t['chiuso_da'] and not t['chiuso_motivo'],'riaprendo «chiuso da» e motivo si cancellano')
-    # 3. il proprio sotto-task: nessun motivo, nessuna scritta
+    # 3. il proprio task: nessun motivo, nessuna scritta
     spunta(pg,mio)
-    ok(pg.locator('#chmot').count()==0,'chiudendo il proprio sotto-task non c\'è il motivo')
+    ok(pg.locator('#chmot').count()==0,'chiudendo il proprio task non c\'è il motivo')
     pg.click('[data-qmv="15"]');pg.select_option('#qmig','SI');pg.click('#frm button.btn.p');pg.wait_for_timeout(300)
     ok(pg.evaluate(f"chiusoTag(S.tasks.find(t=>t.id=={json.dumps(mio)}),'t')")=='','chi chiude il suo: nessuna scritta in più')
     # 4. Novità del responsabile
     nv=pg.evaluate(f"""(()=>{{const t=S.tasks.find(t=>t.id=={json.dumps(mio)});t.chiuso_da='qualcuno@esempio.it';t.chiuso_at=new Date().toISOString();t.chiuso_motivo='Era un doppione';t.updated_by='qualcuno@esempio.it';t.updated_at=new Date().toISOString();
       return novita(ME).filter(o=>o.id==t.id).map(o=>o.txt)}})()""")
-    ok(len(nv)==1 and 'ha chiuso il tuo sotto-task' in nv[0] and 'Motivo: Era un doppione' in nv[0] and ' ore ' in nv[0],'il responsabile lo trova nelle Novità, una volta sola, con il motivo')
+    ok(len(nv)==1 and 'ha chiuso il tuo task' in nv[0] and 'Motivo: Era un doppione' in nv[0] and ' ore ' in nv[0],'il responsabile lo trova nelle Novità, una volta sola, con il motivo')
     # 5. storia di un altro chiusa dal modulo
     sid=pg.evaluate("(()=>{const s=S.stories.find(s=>s.status=='attiva'&&s.phase!='Chiusa'&&s.owner&&s.owner!=ME.name&&s.owner!='Tutti');S.tasks.filter(t=>t.story==s.id&&t.status=='aperta').forEach(t=>t.status='fatta');return s.id})()")
     pg.evaluate(f"ME.is_admin=true;dsControlla=()=>true;storyForm(S.stories.find(s=>s.id=={json.dumps(sid)}))");pg.wait_for_timeout(250)

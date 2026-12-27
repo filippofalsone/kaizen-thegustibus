@@ -1,7 +1,7 @@
 # Prova: coinvolgimento automatico dalla Matrice RACI (v2.18)
 # R, A, C entrano da soli tra le persone coinvolte con il lucchetto; le I tra le persone informate;
-# chi non è previsto è in arancione; cambiando categoria si ricalcola; i sotto-task chiusi non cambiano;
-# le persone informate ricevono l'avviso sotto "Persone informate" e il sotto-task non è tra i loro.
+# chi non è previsto è in arancione; cambiando categoria si ricalcola; i task chiusi non cambiano;
+# le persone informate ricevono l'avviso sotto "Persone informate" e il task non è tra i loro.
 import os,sys,json
 QUI=os.path.dirname(os.path.abspath(__file__))
 BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
@@ -11,7 +11,7 @@ data=json.load(open(os.path.join(QUI,'dati_prova.json')));mock=open(os.path.join
 cat={c['id']:c['nome'] for c in data['categorie']}
 data['raci']+=[{'categoria':'C21','persona':'Bruno','lettera':'R'},{'categoria':'C21','persona':'Chiara','lettera':'C'},{'categoria':'C21','persona':'Dario','lettera':'I'},
                {'categoria':'C12','persona':'Elena','lettera':'C'},{'categoria':'C12','persona':'Fabio','lettera':'I'}]
-# un sotto-task di altri in cui Marta (l'utente di prova) va informata
+# un task di altri in cui Marta (l'utente di prova) va informata
 altro=[t for t in data['tasks'] if t['owner']!='Marta' and 'Marta' not in (t.get('members') or []) and t['status']=='aperta' and not t.get('riservata') and not t.get('bozza')][0]
 altro['informati']=['Marta'];altro['updated_by']='utente2@esempio.it';altro['updated_at']='2099-01-01T10:00:00Z'
 chiuso=[t for t in data['tasks'] if t['status']=='fatta' and t['owner']=='Marta'][0]
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         ok(on(pg,'inf')==['Fabio'],f"informati ricalcolati ({on(pg,'inf')})")
         pg.fill('#frm #fd','Prova coinvolgimento automatico')
         pg.select_option('#frm #fpt','1')
-        pg.evaluate('''$("fn").value="Perché: provare la Matrice.\\nChe cosa fare: Salvare il sotto-task.\\nQuando è finito: quando le persone sono quelle giuste.";if($("ftp")&&!$("ftp").value)$("ftp").value="Pianificata"''')
+        pg.evaluate('''$("fn").value="Perché: provare la Matrice.\\nChe cosa fare: Salvare il task.\\nQuando è finito: quando le persone sono quelle giuste.";if($("ftp")&&!$("ftp").value)$("ftp").value="Pianificata"''')
         pg.click('#dlg button.btn.p');pg.wait_for_timeout(400)
         if pg.evaluate("$('dlg').open"):
             pg.evaluate("document.querySelector('#dscsv')&&document.querySelector('#dscsv').click()");pg.wait_for_timeout(300)
@@ -55,9 +55,9 @@ with sync_playwright() as p:
         pg.evaluate("V.tab='plan';V.q='Prova coinvolgimento';V.amb='tutte';V.per='all';V.sta='tutte';draw()");pg.wait_for_timeout(250)
         card=pg.query_selector('#body .card')
         ok(card and card.query_selector('.meta.ppl span.fm') and 'Fabio' in card.inner_text(),'sulla scheda: arancione per chi è fuori Matrice e l\'informato')
-        # sotto-task chiuso: nessun cambio
+        # task chiuso: nessun cambio
         pg.evaluate(f"taskForm(S.tasks.find(x=>x.id=='{chiuso['id']}'))");pg.wait_for_timeout(200)
-        ok(on(pg,'mem')==[] and on(pg,'inf')==[],'su un sotto-task chiuso la Matrice non cambia le persone')
+        ok(on(pg,'mem')==[] and on(pg,'inf')==[],'su un task chiuso la Matrice non cambia le persone')
         pg.evaluate("$('dlg').close()")
         # avvisi per le persone informate
         nv=pg.evaluate("novita().filter(n=>n.inf).map(n=>n.id)")
@@ -65,7 +65,7 @@ with sync_playwright() as p:
         pg.evaluate("V.tab='andamento';V.me=ME.name;draw()");pg.wait_for_timeout(250)
         ok(bool(pg.query_selector('#nvinfh')),'gli avvisi hanno la sezione "Persone informate"')
         mie=pg.evaluate(f"S.tasks.filter(t=>t.owner==ME.name||(t.members||[]).includes(ME.name)).some(t=>t.id=='{altro['id']}')")
-        ok(not mie,'il sotto-task non è tra i suoi')
+        ok(not mie,'il task non è tra i suoi')
         ok(not errs,'nessun errore nella pagina '+' '.join(errs))
         pg.close()
     b.close()

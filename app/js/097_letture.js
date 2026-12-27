@@ -1,7 +1,7 @@
 /* Kaizen The Gustibus – Letture delle notifiche (v2.10)
    Ogni notifica si segna come vista una per una (o tutte insieme); la lettura è salvata
    nel database, vale su tutti i dispositivi e colora in verde il nome di chi ha visto
-   l'ultima modifica della storia o del sotto-task. */
+   l'ultima modifica della storia o del task. */
 const letK=(tipo,rif,em)=>tipo+"|"+rif+"|"+String(em||"").toLowerCase();
 let LETIDX=null,LETSRC=null;
 function letIdx(){if(LETSRC!==S.let){LETIDX=new Map();(S.let||[]).forEach(r=>LETIDX.set(letK(r.tipo,r.rif,r.persona),r.letto_at));LETSRC=S.let}return LETIDX}

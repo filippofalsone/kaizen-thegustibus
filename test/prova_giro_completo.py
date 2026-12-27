@@ -1,7 +1,7 @@
 # Prova: giro completo dell'app (v2.19)
 # Per amministratore e utente normale, su pc e telefono, tema chiaro e scuro:
 # apre ogni scheda (anche Team > Amministrazione e Matrice RACI, Statistiche aperte)
-# e ogni modulo (sotto-task nuovo ed esistente, storia nuova ed esistente, persona,
+# e ogni modulo (task nuovo ed esistente, storia nuova ed esistente, persona,
 # retrospettiva, appuntamento) e controlla che non ci siano errori nella pagina,
 # id duplicati (le schede e il modulo convivono nella stessa pagina) o pagine più larghe dello schermo.
 import os,sys,json
@@ -20,7 +20,7 @@ LARGO="document.documentElement.scrollWidth>window.innerWidth+2"
 SCHIACCIATI="[...document.querySelectorAll('small,span,b')].filter(e=>e.offsetParent&&getComputedStyle(e).whiteSpace=='nowrap'&&getComputedStyle(e).display!='inline'&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow=='visible').map(e=>(e.className||e.tagName)+': '+e.textContent.trim().slice(0,30))"
 SCHEDE=[('andamento',"V.statOpen=true"),('plan',''),('storie',''),('gantt',''),('retro',''),('persone',"V.ptab=''"),('persone',"V.ptab='admin'"),('persone',"V.ptab='raci'")]
 t0=[t for t in data['tasks'] if t['owner']=='Marta'][0]['id'];s0=data['stories'][0]['id']
-MODULI=[('sotto-task nuovo','taskForm(null)'),('sotto-task esistente',f"taskForm(S.tasks.find(t=>t.id=={json.dumps(t0)}))"),('storia nuova','storyForm(null)'),
+MODULI=[('task nuovo','taskForm(null)'),('task esistente',f"taskForm(S.tasks.find(t=>t.id=={json.dumps(t0)}))"),('storia nuova','storyForm(null)'),
         ('storia esistente',f"storyForm(S.stories.find(s=>s.id=={json.dumps(s0)}))"),('persona','personForm(0)'),('retrospettiva','retroForm()'),('appuntamento','typeof apDlg=="function"&&apDlg(null)')]
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])

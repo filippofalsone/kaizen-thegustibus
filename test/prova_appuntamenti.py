@@ -31,9 +31,9 @@ with sync_playwright() as p:
         pg.click('.aptag');pg.wait_for_timeout(200);print(' vista:',pg.inner_text('#apview .allist')[:120].replace('\n',' | '))
         pg.click('#apview [data-ape]');pg.wait_for_timeout(200);pg.fill('#aph','11:00');pg.click('#apsv');pg.wait_for_timeout(300)
         print(' modificato:',pg.evaluate("apQuando(S.app[0])"),'aperture google:',len(pg.evaluate('window.__open||[]')))
-        # nuovo sotto-task con appuntamento in sospeso
+        # nuovo task con appuntamento in sospeso
         pg.evaluate(f"V.tab='plan';draw();taskForm(null,'{sid}')");pg.wait_for_timeout(200)
-        pg.fill('#fd','Prova appuntamento');pg.evaluate("$('fn').value='Perché: prova.\\nChe cosa fare: verificare gli appuntamenti nel sotto-task nuovo.\\nQuando è finito: quando il bollino compare.'");pg.evaluate("document.querySelector('#dlg .apb').open=true");pg.click('#apnew');pg.wait_for_timeout(150)
+        pg.fill('#fd','Prova appuntamento');pg.evaluate("$('fn').value='Perché: prova.\\nChe cosa fare: verificare gli appuntamenti nel task nuovo.\\nQuando è finito: quando il bollino compare.'");pg.evaluate("document.querySelector('#dlg .apb').open=true");pg.click('#apnew');pg.wait_for_timeout(150)
         print(' titolo task:',pg.input_value('#apt'));pg.click('#apgo');pg.wait_for_timeout(300)
         print(' in sospeso:',pg.inner_text('#aplist')[:90].replace('\n',' '))
         pg.evaluate("if($('fc'))$('fc').value=$('fc').options[0].value");

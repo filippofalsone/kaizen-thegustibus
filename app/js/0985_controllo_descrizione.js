@@ -1,6 +1,6 @@
 /* Kaizen The Gustibus – controllo della descrizione al salvataggio (v2.14)
-   Quando si salva un sotto-task o una storia, l'app controlla la descrizione:
-   lunghezza, presenza delle tre parti della traccia e, per i sotto-task, che
+   Quando si salva un task o una storia, l'app controlla la descrizione:
+   lunghezza, presenza delle tre parti della traccia e, per i task, che
    "Che cosa fare" inizi con un verbo. Se qualcosa manca compare un avviso con
    "Completa con la traccia" oppure "Salva comunque". Nessun dato esce dall'app. */
 const DSC_MIN=60;
@@ -32,7 +32,7 @@ function dsControlla(testo,tipo,campo){const f=$("frm");const chiave=tipo+"|"+St
   let d=document.getElementById("dscdlg");if(!d){d=document.createElement("dialog");d.id="dscdlg";d.className="aldlg";document.body.appendChild(d)}
   const q=tipo=="story"?["Perché?","Che cosa vogliamo ottenere?","Che cosa sarà diverso?"]:["Perché?","Che cosa fare? (inizia con un verbo)","Quando è finito?"];
   d.innerHTML=`<h3>✍️ La descrizione si può migliorare</h3>
-<p style="margin:0 0 6px">${tipo=="story"?"Chi leggerà questa storia tra qualche settimana deve capire perché è nata, cosa vogliamo ottenere e che cosa cambierà.":"Chi leggerà questo sotto-task tra qualche settimana deve capire perché è nato, cosa si fa e quando è concluso."} Ora:</p>
+<p style="margin:0 0 6px">${tipo=="story"?"Chi leggerà questa storia tra qualche settimana deve capire perché è nata, cosa vogliamo ottenere e che cosa cambierà.":"Chi leggerà questo task tra qualche settimana deve capire perché è nato, cosa si fa e quando è concluso."} Ora:</p>
 <ul class="dsclist">${pr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
 <p class="off" style="margin:6px 0 10px">Le tre domande: <b>${q.join("</b> · <b>")}</b></p>
 <div class="acts"><button type="button" class="btn" id="dscsv">Salva comunque</button><button type="button" class="btn p" id="dscgo">Completa con la traccia</button></div>`;

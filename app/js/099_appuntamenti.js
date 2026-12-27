@@ -1,5 +1,5 @@
 /* Kaizen The Gustibus – Appuntamenti (v2.12): pulsante che apre Google Calendar già compilato,
-   e appuntamento segnato nella storia / nel sotto-task con un bollino e gli invitati. */
+   e appuntamento segnato nella storia / nel task con un bollino e gli invitati. */
 let APP=null; /* modulo aperto: {tipo, rif, nuovo, base, x, pend:[appuntamenti da salvare con Salva]} */
 async function getApp(){try{const out=[];for(let f=0;;f+=1000){const{data,error}=await sb.from("appuntamenti").select("*").range(f,f+999);if(error)return[];out.push(...data);if(data.length<1000)break}return out}catch(e){return[]}}
 const apOf=(tipo,rif)=>(S.app||[]).filter(a=>a.tipo==tipo&&a.rif==rif).sort((a,b)=>a.inizio<b.inizio?-1:1);
@@ -20,13 +20,13 @@ function apGoogle(a){const s=new Date(a.inizio),e=new Date(s.getTime()+(+a.durat
   const f=d=>d.getFullYear()+apP2(d.getMonth()+1)+apP2(d.getDate())+"T"+apP2(d.getHours())+apP2(d.getMinutes())+"00";
   const mails=(a.invitati||[]).map(n=>(S.people.find(p=>p.name==n)||{}).email).filter(Boolean);
   const x=a.tipo=="story"?st(a.rif):S.tasks.find(t=>t.id==a.rif);
-  const det=[(a.tipo=="story"?"Storia ":"Sotto-task ")+(a.tipo=="story"?a.rif:(x&&x.story?x.story+" · ":"")+(x?x.desc:a.rif)),
+  const det=[(a.tipo=="story"?"Storia ":"Task ")+(a.tipo=="story"?a.rif:(x&&x.story?x.story+" · ":"")+(x?x.desc:a.rif)),
     a.tipo=="story"&&x&&x.goal?"\n"+x.goal:"",a.tipo=="task"&&x&&x.note?"\n"+x.note:"","\n\nKaizen The Gustibus: "+location.origin+location.pathname.replace(/index\.html$/,"")].join("");
   const q=new URLSearchParams({action:"TEMPLATE",text:a.titolo,dates:f(s)+"/"+f(e),ctz:"Europe/Rome",details:det.slice(0,1500)});
   if(a.luogo)q.set("location",a.luogo);if(mails.length)q.set("add",mails.join(","));
   return"https://calendar.google.com/calendar/render?"+q.toString()}
 
-/* riquadro nel modulo della storia / del sotto-task */
+/* riquadro nel modulo della storia / del task */
 function apBox(tipo,x,nuovo){APP={tipo,rif:x&&x.id||null,nuovo:!!nuovo,base:S.tasks.length,x:x||{},pend:[]};
   const n=APP.nuovo?0:apOf(tipo,APP.rif).length;
   return`<details class="w kz apb"${n?" open":""}><summary>📅 Appuntamenti${n?` (${n})`:""}</summary><ul class="allist" id="aplist">${apList()}</ul>
@@ -85,9 +85,9 @@ async function apAfterSave(P,saving){if(!P)return;try{await saving}catch(e){}con
 function apView(key){const i=key.indexOf(":"),tipo=key.slice(0,i),rif=key.slice(i+1);const x=tipo=="story"?st(rif):S.tasks.find(t=>t.id==rif);
   let d=document.getElementById("apview");if(!d){d=document.createElement("dialog");d.id="apview";d.className="aldlg";document.body.appendChild(d);d.addEventListener("click",e=>{if(e.target===d)d.close()})}
   const L=apOf(tipo,rif);
-  d.innerHTML=`<h3>📅 Appuntamenti</h3><p class="off" style="margin:0 0 6px">${tipo=="story"?"Storia":"Sotto-task"} ${esc(tipo=="story"?(x?x.id+" – "+x.title:rif):(x?x.desc:rif))}</p>
+  d.innerHTML=`<h3>📅 Appuntamenti</h3><p class="off" style="margin:0 0 6px">${tipo=="story"?"Storia":"Task"} ${esc(tipo=="story"?(x?x.id+" – "+x.title:rif):(x?x.desc:rif))}</p>
 <ul class="allist">${L.map(a=>`<li class="${apFut(a)?"":"off"}"><b>${esc(apQuando(a))}</b> · ${esc(apDurLab(+a.durata||60))} · ${esc(a.titolo)}${a.luogo?" · "+esc(a.luogo):""}<br><span class="off">Invitati: ${esc((a.invitati||[]).join(", ")||"nessuno")} · da ${esc(apChi(a))}</span>${apMio(a)?` <button type="button" class="edit" data-ape="${esc(a.id)}">Modifica</button> <button type="button" class="edit" data-apd="${esc(a.id)}">Togli</button>`:""}</li>`).join("")||'<li class="off">Nessun appuntamento.</li>'}</ul>
-<p class="note" style="margin:6px 0 10px">L'evento vero è in Google Calendar degli invitati. Per aggiungerne uno nuovo apri ${tipo=="story"?"la storia":"il sotto-task"}.</p><div class="acts"><button type="button" class="btn p" id="apvx">Chiudi</button></div>`;
+<p class="note" style="margin:6px 0 10px">L'evento vero è in Google Calendar degli invitati. Per aggiungerne uno nuovo apri ${tipo=="story"?"la storia":"il task"}.</p><div class="acts"><button type="button" class="btn p" id="apvx">Chiudi</button></div>`;
   d.querySelector("#apvx").onclick=()=>d.close();d.showModal()}
 
 document.addEventListener("click",e=>{const b=e.target.closest("#apnew,[data-apv],[data-ape],[data-apd],[data-appx]");if(!b)return;e.preventDefault();e.stopPropagation();

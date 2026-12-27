@@ -30,16 +30,16 @@ with sync_playwright() as p:
     pg.evaluate(f"window.__up=[];V.me={json.dumps(X)};draw()");pg.wait_for_timeout(400)
     testo=pg.inner_text('#body')
     ok(f'Novità di {X}' in testo,'in "vedi come" compaiono le novità della persona scelta')
-    ok(pg.locator(f'.nvrow[data-edit="{info["t1"]}"]').count()==1,'c\'è la novità del suo sotto-task modificato da un collega')
-    ok('Persone informate' in testo and pg.locator(f'.nvrow[data-edit="{info["t2"]}"]').count()==1,'c\'è la sezione "Persone informate" con il sotto-task in cui va informata')
+    ok(pg.locator(f'.nvrow[data-edit="{info["t1"]}"]').count()==1,'c\'è la novità del suo task modificato da un collega')
+    ok('Persone informate' in testo and pg.locator(f'.nvrow[data-edit="{info["t2"]}"]').count()==1,'c\'è la sezione "Persone informate" con il task in cui va informata')
     ok('Claude IA ha proposto' in testo,'c\'è il riquadro delle proposte di Claude IA che riguardano la persona')
     ok(pg.locator('.nvro .nvck').count()==0 and pg.locator('#nvok').count()==0,'sola lettura: nessun pulsante ✓ per segnare come viste')
     pg.click(f'.nvrow[data-edit="{info["t1"]}"]');pg.wait_for_timeout(400)
     ok(not any(x[0]=='letture' for x in pg.evaluate("window.__up||[]")),'aprire una novità in "vedi come" non la segna come vista')
     pg.evaluate("$('dlg').open&&$('dlg').close()")
-    # 3) se la persona è informata ma il sotto-task è riservato, non lo vede
+    # 3) se la persona è informata ma il task è riservato, non lo vede
     pg.evaluate(f"S.tasks.find(t=>t.id=={json.dumps(info['t2'])}).riservata=true;draw()");pg.wait_for_timeout(300)
-    ok(pg.locator(f'.nvrow[data-edit="{info["t2"]}"]').count()==0,'un sotto-task riservato non compare a chi non può vederlo')
+    ok(pg.locator(f'.nvrow[data-edit="{info["t2"]}"]').count()==0,'un task riservato non compare a chi non può vederlo')
     # 4) di nuovo se stesso: niente novità di X
     pg.evaluate("V.me=ME.name;draw()");pg.wait_for_timeout(300)
     ok(f'Novità di {X}' not in pg.inner_text('#body'),'tornando a se stessi si vedono le proprie novità')

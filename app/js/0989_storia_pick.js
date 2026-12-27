@@ -1,6 +1,6 @@
-/* Kaizen The Gustibus – v2.18 · Scelta della Storia nel modulo del sotto-task
+/* Kaizen The Gustibus – v2.18 · Scelta della Storia nel modulo del task
    Al posto del menu a tendina: un campo con ricerca (titolo o codice ST) e, in cima,
-   "Usate di recente" (le ultime 3 storie dei tuoi sotto-task) e "Le mie storie"
+   "Usate di recente" (le ultime 3 storie dei tuoi task) e "Le mie storie"
    (responsabile o coinvolto). Il menu originale (#fs) resta nascosto e continua a fare tutto il resto. */
 const spNorm=s=>(typeof raciNormC=="function"?raciNormC(s):String(s||"").toLowerCase());
 function spOpts(){const sel=$("fs");return sel?[...sel.options].map(o=>({v:o.value,l:o.textContent})):[]}
