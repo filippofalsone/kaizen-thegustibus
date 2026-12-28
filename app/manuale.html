@@ -39,9 +39,9 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </style>
 </head>
 <body>
-<header class="top"><b>Manuale d'uso <small>Kaizen The Gustibus · v2.30</small></b><a href="./">← Torna all'app</a></header>
+<header class="top"><b>Manuale d'uso <small>Kaizen The Gustibus · v2.31</small></b><a href="./">← Torna all'app</a></header>
 <div class="ttl"><h1>Manuale d'uso – App Kaizen The Gustibus</h1>
-<p class="ver">Versione 2.30 del 28 dicembre 2026 · valida per l'app Kaizen The Gustibus v2.30</p>
+<p class="ver">Versione 2.31 del 28 dicembre 2026 · valida per l'app Kaizen The Gustibus v2.31</p>
 </div>
 <div class="wrap">
 <nav class="idx" id="indice" aria-label="Indice"><h2>Indice</h2><ol><li><a href="#a-cosa-serve">A cosa serve</a></li><li><a href="#primo-accesso">Primo accesso</a></li><li><a href="#la-schermata-principale">La schermata principale</a></li><li><a href="#il-mio-andamento">Il mio andamento</a></li><li><a href="#kaizen-plan-le-attivita">Kaizen Plan: le attività</a></li><li><a href="#storie-gli-obiettivi">Storie: gli obiettivi</a></li><li><a href="#stand-up">Stand-up: imprevisti per settore</a></li><li><a href="#gantt">Gantt</a></li><li><a href="#retrospettive">Retrospettive</a></li><li><a href="#persone-e-amministratore">Team e amministrazione</a></li><li><a href="#buone-abitudini-privacy-e-sicurezza">Buone abitudini, privacy e sicurezza</a></li><li><a href="#domande-frequenti">Domande frequenti</a></li><li><a href="#versioni">Versioni</a></li></ol></nav>
@@ -183,7 +183,7 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 <li>Imposta <strong>inizio</strong> e, se c'è, <strong>scadenza</strong>. Il colore serve a riconoscerla a colpo d'occhio.</li>
 <li>Tocca <strong>Salva</strong>, poi aggiungi i task.</li>
 </ol>
-<p><strong>Chiudere una storia (fatta).</strong> Quando l'obiettivo è raggiunto, nella scheda Storie tocca <strong>Modifica</strong> sulla storia, metti la fase <strong>Chiusa</strong> e salva. Prima segna come fatti o annulla i task ancora aperti: l'app te lo ricorda. La storia esce da "Tutte attive" e dal Gantt e si ritrova nel filtro <strong>Chiuse</strong> con l'etichetta ✓ Chiusa. Per riaprirla rimetti la fase <strong>In corso</strong>.</p>
+<p><strong>Chiudere una storia (fatta).</strong> Quando l'obiettivo è raggiunto, nella scheda Storie tocca <strong>Modifica</strong> sulla storia, metti la fase <strong>Chiusa</strong> e salva. Prima segna come fatti o annulla i task ancora aperti: l'app te lo ricorda. La storia esce da "Tutte attive" e dal Gantt e si ritrova nel filtro <strong>Chiuse</strong> con l'etichetta ✓ Chiusa. Per riaprirla rimetti la fase <strong>In corso</strong>. <b>Dalla versione 2.31</b> chiudendo la storia si indica se l'<b>obiettivo</b> è stato <b>raggiunto, in parte o non raggiunto</b> e si scrive l'<b>Esito</b> (entrambi obbligatori): l'app propone la traccia "Che cosa abbiamo ottenuto" e "Che cosa resta aperto". Scrivi che cosa hai fatto, il numero vero (es. "rinegoziati due fornitori, risparmio medio di 800 € al mese, cioè il 2,3%") e perché l'obiettivo è stato raggiunto o no: per questo conviene che l'obiettivo misurabile sia già scritto all'apertura. Una storia, un risultato: se l'esito non sta in due righe, la storia era troppo grande. L'apertura dice che cosa volevamo fare, l'esito che cosa abbiamo ottenuto. L'esito si vede sulla scheda della storia chiusa, in un riquadro verde, e finisce nella relazione dello sprint del responsabile ("Storie chiuse in questo ciclo"). In <b>Retrospettive</b> la tabella "Storie chiuse e obiettivi" mostra, per ogni responsabile, quante storie chiuse nel ciclo hanno raggiunto l'obiettivo, in parte o no. Le storie chiuse dalla chiusura dello sprint in retrospettiva non lo chiedono: l'esito si può aggiungere dopo con Modifica.</p>
 <p><strong>Annullare.</strong> <strong>Annulla storia</strong> e conferma: vengono annullati anche i suoi task ancora aperti; quelli già fatti restano fatti. Per riattivarla: filtro <strong>Annullate</strong>, <strong>Modifica</strong>, <strong>Riattiva</strong>. L'app ti mostra subito l'elenco dei task annullati della storia, tutti spuntati: togli la spunta a quelli che devono restare annullati e tocca <strong>Riattiva i selezionati</strong> (oppure <strong>Lasciali annullati</strong>).</p>
 <h3 style="margin-top:22px">Storie e task riservati o in bozza (solo amministratori)</h3>
 <p>Nel modulo di una storia o di un task gli amministratori trovano la sezione richiudibile <strong>Visibilità</strong>.</p>
@@ -379,6 +379,11 @@ main table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}main
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.31</td>
+<td>28/12/2026</td>
+<td>Esito della storia: alla chiusura si indica se l'obiettivo è raggiunto, in parte o non raggiunto e si scrive che cosa si è ottenuto e che cosa resta aperto (obbligatori); si vede sulla scheda, nella relazione dello sprint e in Retrospettive ("Storie chiuse e obiettivi"). Database: script 31_esito_storia.sql.</td>
+</tr>
 <tr>
 <td>2.30</td>
 <td>28/12/2026</td>

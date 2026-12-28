@@ -61,7 +61,7 @@ with sync_playwright() as p:
     ok(pg.locator('#chmot').is_visible(),'scelta la fase «Chiusa» compare il motivo')
     pg.click('#frm button.btn.p');pg.wait_for_timeout(200)
     ok(pg.evaluate("$('dlg').open"),'senza motivo la storia non si chiude')
-    pg.click('[data-chm=""]');pg.fill('#chmv','Obiettivo raggiunto dal team');pg.click('#frm button.btn.p');pg.wait_for_timeout(300)
+    pg.click('[data-chm=""]');pg.fill('#chmv','Obiettivo raggiunto dal team');pg.fill('#ses','Che cosa abbiamo ottenuto: tutto\nChe cosa resta aperto: niente');pg.click('[data-esr="raggiunto"]');pg.click('#frm button.btn.p');pg.wait_for_timeout(300)
     s=pg.evaluate(f"S.stories.find(s=>s.id=={json.dumps(sid)})")
     ok(s['phase']=='Chiusa' and s['chiuso_motivo']=='Obiettivo raggiunto dal team','storia chiusa con il motivo scritto')
     pg.evaluate("V.tab='storie';V.sAmb='chiuse';draw()");pg.wait_for_timeout(200)

@@ -19,7 +19,8 @@ const storie={};fatte.filter(t=>!isImp(t)).forEach(t=>{(storie[t.story]=storie[t
 const X=incroci(r),hoC=[],daC=[];Object.entries(X.coppie).forEach(([k,n])=>{const[o,m]=k.split("|");if(o==who)hoC.push([m,n]);if(m==who)daC.push([o,n])});
 hoC.sort((a,b)=>b[1]-a[1]);daC.sort((a,b)=>b[1]-a[1]);
 const part=S.tasks.filter(t=>t.owner!=who&&(t.members||[]).includes(who)&&t.status=="fatta"&&t.done&&cyc(t.done)==r).length;
-return{who,r,from,fatte,aperte,dopo,imp,min,puntuali,conScad,tipi,storie,hoC,daC,part,
+const chiuse=S.stories.filter(s=>s.owner==who&&s.status=="attiva"&&s.phase=="Chiusa"&&s.chiuso_at&&cyc(dayOf(s.chiuso_at))==r);
+return{who,r,from,fatte,aperte,chiuse,dopo,imp,min,puntuali,conScad,tipi,storie,hoC,daC,part,
  mig:fatte.filter(t=>t.migliorabile=="SI"),del:fatte.filter(t=>(t.chi_poteva||"").trim()&&t.chi_poteva.trim()!=who)}}
 
 /* ---------- Scrittura del file Word (.docx) senza librerie esterne ---------- */
@@ -70,6 +71,7 @@ H1("2. Attività svolte per storia");
 const ks=Object.keys(D.storie).sort((a,b)=>D.storie[b].length-D.storie[a].length);
 if(!ks.length)T("Nessuna attività di storia chiusa in questo ciclo.",{i:1});
 ks.forEach(k=>{const s=st(k),a=D.storie[k];H2(`${k} – ${s.title||""}  (${a.length} ${a.length==1?"attività":"attività"}${D.min(a)?", "+fmtMin(D.min(a)):""})`);a.forEach(t=>o.push(wLi([[t.desc,{b:1}],[`  ·  fatta il ${d4(t.done)}${mm(t)?" · "+mm(t):""}${t.migliorabile=="SI"?" · migliorabile":""}`,{c:"595959"}]])))});
+if(D.chiuse&&D.chiuse.length){H2("Storie chiuse in questo ciclo");D.chiuse.forEach(s=>{T([[s.id+" – "+s.title,{b:1}],[s.esito_ris?"  ·  obiettivo "+s.esito_ris:"",{c:s.esito_ris=="raggiunto"?"2E7D32":s.esito_ris=="non raggiunto"?"C62828":"B36B00",b:1}]]);String(s.esito||"Esito non scritto.").split("\n").forEach(l=>{if(l.trim())T(l.trim(),s.esito?{}:{i:1,c:"7F7F7F"})})})}
 H1("3. Imprevisti");
 if(!D.imp.length)T("Nessun imprevisto registrato in questo ciclo.",{i:1});else{T(`${D.imp.length} imprevisti${iMin?", per un totale di "+fmtMin(iMin):""}.`);o.push(wTab(["Imprevisto","Fatto il","Tempo"],D.imp.map(t=>[t.desc,d4(t.done),mm(t)||"—"]),[6638,1500,1500]))}
 H1("4. Tempo per tipo di attività");
@@ -259,3 +261,11 @@ function raciPdf(){if(!(S.cat||[]).length){toast("La Matrice RACI non è ancora 
   const w=window.open("","_blank");if(!w){toast("Il browser ha bloccato la nuova finestra: consenti i popup per questo sito e riprova.");return}
   w.document.open();w.document.write(h);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)}
 document.addEventListener("click",e=>{if(e.target.closest("#raciPdf"))raciPdf()});
+
+/* v2.31 · Storie chiuse nel ciclo: quante hanno raggiunto l'obiettivo, per persona */
+function esitiBox(r){const L=S.stories.filter(s=>s.status=="attiva"&&s.phase=="Chiusa"&&s.chiuso_at&&cyc(dayOf(s.chiuso_at))==r&&!s.riservata&&!isDraft(s));if(!L.length)return"";
+  const K=["raggiunto","in parte","non raggiunto",""],per={};L.forEach(s=>{const o=s.owner||"—";(per[o]=per[o]||{raggiunto:0,"in parte":0,"non raggiunto":0,"":0,n:0});per[o][s.esito_ris||""]++;per[o].n++});
+  const tot={raggiunto:0,"in parte":0,"non raggiunto":0,"":0};L.forEach(s=>tot[s.esito_ris||""]++);
+  const riga=(n,x)=>`<tr><td>${esc(n)}</td><td style="text-align:right">${x.n}</td>${K.map(k=>`<td style="text-align:right">${x[k]||""}</td>`).join("")}</tr>`;
+  return`<h3 class="rh">Storie chiuse e obiettivi</h3><p class="note">Su <b>${L.length}</b> ${L.length==1?"storia chiusa":"storie chiuse"} in questo ciclo: <b>${tot.raggiunto}</b> ${tot.raggiunto==1?"ha":"hanno"} raggiunto l'obiettivo, <b>${tot["in parte"]}</b> in parte, <b>${tot["non raggiunto"]}</b> no${tot[""]?`, ${tot[""]} senza esito`:""}.</p>
+<div class="scroll"><table><thead><tr><th>Responsabile</th><th style="text-align:right">Chiuse</th><th style="text-align:right">✅ Raggiunto</th><th style="text-align:right">🟡 In parte</th><th style="text-align:right">❌ No</th><th style="text-align:right">Senza esito</th></tr></thead><tbody>${Object.keys(per).sort((a,b)=>per[b].n-per[a].n||a.localeCompare(b,"it")).map(n=>riga(n,per[n])).join("")}</tbody></table></div>`}

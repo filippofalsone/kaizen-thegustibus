@@ -1,0 +1,57 @@
+# Prova: esito della storia (v2.31) – obbligatorio alla chiusura, con la traccia; si vede sulla scheda e nella relazione.
+import os,sys,json
+QUI=os.path.dirname(os.path.abspath(__file__))
+BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
+from playwright.sync_api import sync_playwright
+data=json.load(open(os.path.join(QUI,'dati_prova.json')));mock=open(os.path.join(QUI,'supabase_finto.js')).read()
+ko=[]
+def ok(c,m):
+    print(' ','✓' if c else '✗',m)
+    if not c: ko.append(m)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844});err=[]
+    pg.on('pageerror',lambda e:err.append(str(e)))
+    pg.add_init_script('window.__T='+json.dumps(data))
+    pg.route('**/lib/supabase-2.120.0.js',lambda r:r.fulfill(status=200,body=mock,headers={"content-type":"application/javascript"}))
+    pg.goto(BASE+'index.html');pg.wait_for_timeout(1300)
+    sid=pg.evaluate("(()=>{const s=S.stories.find(s=>s.status=='attiva'&&s.phase!='Chiusa'&&s.owner==ME.name)||S.stories.find(s=>s.status=='attiva'&&s.phase!='Chiusa');s.owner=ME.name;S.tasks.filter(t=>t.story==s.id&&t.status=='aperta').forEach(t=>t.status='fatta');return s.id})()")
+    pg.evaluate(f"ME.is_admin=true;dsControlla=()=>true;storyForm(S.stories.find(s=>s.id=={json.dumps(sid)}))");pg.wait_for_timeout(250)
+    ok(pg.locator('#esbox').count()==1 and not pg.locator('#esbox').is_visible(),'l\'esito compare solo chiudendo la storia')
+    pg.select_option('#sp','Chiusa');pg.wait_for_timeout(100)
+    ok(pg.locator('#esbox').is_visible() and 'Che cosa abbiamo ottenuto:' in pg.input_value('#ses'),'scegliendo «Chiusa» compare l\'esito con la traccia')
+    pg.click('#frm button.btn.p');pg.wait_for_timeout(200)
+    ok(pg.evaluate("$('dlg').open") and pg.locator('#eserr').is_visible(),'con la sola traccia non si chiude')
+    es="Che cosa abbiamo ottenuto: formati 3 nuovi collaboratori\nChe cosa resta aperto: manuale della cassa"
+    pg.fill('#ses',es);pg.click('#frm button.btn.p');pg.wait_for_timeout(200)
+    ok(pg.evaluate("$('dlg').open"),'senza scegliere raggiunto / in parte / non raggiunto non si chiude')
+    ok(pg.locator('[data-esr]').count()==3,'tre scelte: raggiunto, in parte, non raggiunto')
+    pg.click('[data-esr="in parte"]');pg.click('[data-esr="raggiunto"]')
+    ok(pg.locator('[data-esr].on').count()==1,'se ne sceglie una sola')
+    pg.click('#frm button.btn.p');pg.wait_for_timeout(300)
+    s=pg.evaluate(f"S.stories.find(s=>s.id=={json.dumps(sid)})")
+    ok(s['phase']=='Chiusa' and s['esito']==es and s['esito_ris']=='raggiunto','la storia si chiude con il suo esito e «raggiunto»')
+    db=pg.evaluate(f"(async()=>{{const r=await sb.from('stories').select('*').range(0,9999);return ((r.data||[]).find(x=>x.id=={json.dumps(sid)})||{{}}).esito}})()")
+    ok(db==es,'l\'esito va nel database')
+    pg.evaluate("V.tab='storie';V.sAmb='chiuse';draw()");pg.wait_for_timeout(250)
+    ok('formati 3 nuovi collaboratori' in pg.evaluate("document.getElementById('body').textContent"),'sulla scheda della storia chiusa (aperta) si vede l\'esito')
+    # relazione
+    pg.evaluate(f"(()=>{{const s=S.stories.find(s=>s.id=={json.dumps(sid)});s.chiuso_at=new Date().toISOString()}})()")
+    r=pg.evaluate("cyc(TODAY)");ME_NAME=pg.evaluate('ME.name')
+    ch=pg.evaluate(f"relDati({json.dumps(r)},ME.name).chiuse.map(s=>s.id)")
+    ok(sid in ch,'la relazione dello sprint conta le storie chiuse nel ciclo')
+    body=pg.evaluate(f"relBody(relDati({json.dumps(r)},ME.name))")
+    ok('Storie chiuse in questo ciclo' in body and 'manuale della cassa' in body,'nella relazione c\'è l\'esito')
+    ok('obiettivo raggiunto' in body,'nella relazione c\'è anche «obiettivo raggiunto»')
+    eb=pg.evaluate(f"(()=>{{const x=document.createElement('div');x.innerHTML=esitiBox({json.dumps(r)});return x.innerText}})()")
+    ok('Storie chiuse e obiettivi' in eb and 'raggiunto l\'obiettivo' in eb and ME_NAME in eb,'in retrospettiva: quante storie chiuse hanno raggiunto l\'obiettivo, per persona')
+    # riapertura e nuova storia: niente esito richiesto
+    pg.evaluate(f"storyForm(S.stories.find(s=>s.id=={json.dumps(sid)}))");pg.wait_for_timeout(200)
+    ok(pg.locator('#esbox').is_visible() and pg.input_value('#ses')==es,'la storia chiusa mostra l\'esito, modificabile')
+    pg.select_option('#sp','In corso');pg.click('#frm button.btn.p');pg.wait_for_timeout(250)
+    ok(pg.evaluate(f"S.stories.find(s=>s.id=={json.dumps(sid)}).phase")=='In corso','riaprendo non serve l\'esito')
+    pg.evaluate("storyForm()");pg.wait_for_timeout(200)
+    ok(pg.locator('#esbox').count()==0,'nella storia nuova l\'esito non c\'è');pg.evaluate("$('dlg').close()")
+    ok(not err,'nessun errore '+' | '.join(err[:2]))
+    b.close()
+print('ERRORI',ko);sys.exit(1 if ko else 0)

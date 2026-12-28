@@ -1107,6 +1107,13 @@ drop trigger if exists imposta_chiusura on public.stories;
 CREATE TRIGGER imposta_chiusura BEFORE INSERT OR UPDATE ON public.stories FOR EACH ROW EXECUTE FUNCTION public.imposta_chiusura();
 
 
+-- ---------------------------------------------------------------------
+--  ESITO DELLA STORIA (v2.31)
+-- ---------------------------------------------------------------------
+alter table public.stories add column if not exists esito text default ''::text not null;
+alter table public.stories add column if not exists esito_ris text default ''::text not null;
+do $$ begin alter table public.stories add constraint stories_esito_ris_check check (esito_ris in ('','raggiunto','in parte','non raggiunto')); exception when duplicate_object then null; end $$;
+
 -- #####################################################################
 --  MATRICE RACI (lettere R, A, C, I – dicembre 2026)
 --  Collega attività e persone. Inserisce solo le righe delle persone che
