@@ -42,6 +42,9 @@ with sync_playwright() as p:
         pg.evaluate(f"ME.is_admin=true;storiaChiudi({json.dumps(o)})");pg.wait_for_timeout(250)
         ok(pg.locator('#sdoc').count()==0,'chi non è il responsabile non vede il campo del documento')
         pg.evaluate("$('dlg').close()")
+    # promemoria creato dal database quando l'amministratore rimanda indietro: in Andamento con l'origine
+    pg.evaluate("""S.pm.push(fromRow('tasks',{id:'t1',descr:'Sistemare il documento «x» della storia ST-1 e riproporlo',story:null,owner:ME.name,members:[],due:'2099-12-31',status:'aperta',prio:'Media',cad:'Una tantum',note:'[documento rimandato da Filippo il 28/12/2026] Manca la data',tipo:'Promemoria',created_at:new Date().toISOString(),riservata:false,bozza:false}));V.tab='andamento';V.me=ME.name;draw()""");pg.wait_for_timeout(300)
+    ok('Sistemare il documento' in pg.inner_text('.pmbox') and 'documento rimandato da Filippo' in pg.inner_text('.pmbox'),'il promemoria del documento rimandato è in «I miei promemoria» con l\'origine')
     ok(pg.evaluate("document.querySelectorAll('[id]').length===new Set([...document.querySelectorAll('[id]')].map(e=>e.id)).size"),'nessun id doppio')
     ok(not err,'nessun errore nella pagina '+' | '.join(err[:2]))
     b.close()
