@@ -63,7 +63,7 @@ const em=(session.user.email||"").toLowerCase();ME=S.people.find(p=>(p.email||""
 if(!ME){await sb.auth.signOut();showLogin("L'account "+em+" non è abilitato. Chiedi all'amministratore di inserire la tua email nella scheda Persone.",1);return}
 const md=(session.user.user_metadata)||{};if(!md.pw_set){showLogin("Primo accesso: per sicurezza scegli ora la tua password personale.",0,"newpw");return}
 V.me=ME.name;V.tab="andamento";V.tp="";$("login").hidden=true;touchAcc(true);
-$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":isAdm()?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;if(typeof spzAgg=="function")spzAgg();
+$("acct").innerHTML=`<span id="sync" class="ok">Collegato</span><br>${esc(em)}<br><small>Profilo: ${ME.super_user?"Super utente":isAdm()?"Amministratore":"Standard"}</small><br><a class="mlink" href="manuale.html">📖 Manuale</a><br><a class="mlink" id="todocs" href="docs/">📚 Manuali operativi (Kaizen Docs)</a><br><button type="button" id="chpw">Cambia password</button> <button type="button" id="out">Esci</button>`;if(typeof spzAgg=="function")spzAgg();
 $("chpw").onclick=()=>showLogin("Cambia la tua password.",1,"newpw");
 $("out").onclick=async()=>{await busy;if(chan)sb.removeChannel(chan);chan=null;ME=null;await sb.auth.signOut();showLogin("Sei uscito.")};
 if(!chan)chan=sb.channel("kaizen").on("postgres_changes",{event:"*",schema:"public"},remote).subscribe();
