@@ -39,7 +39,7 @@ JavaScript senza librerie, diviso in file caricati in quest'ordine da `app/index
 | `07_persone.js` | Team, accessi, backup |
 | `08_moduli.js` | Moduli di task, storie, persone; chiusura veloce (minuti e migliorabile) |
 | `09_relazione.js` | Relazione dello sprint (Word), incroci tra persone, capacità, Matrice RACI con ricerca e PDF |
-| `095_chiusura.js` … `0991_chiuso_da.js` | Funzioni aggiunte nel tempo: chiusura sprint, allegati, letture, analisi del flusso, appuntamenti, controllo descrizioni, proposte di Claude IA, coinvolgimenti RACI, scelta della storia, Stand-up, "chiuso da" |
+| `095_chiusura.js` … `0992_promemoria.js` | Funzioni aggiunte nel tempo: chiusura sprint, allegati, letture, analisi del flusso, appuntamenti, controllo descrizioni, proposte di Claude IA, coinvolgimenti RACI, scelta della storia, Stand-up, "chiuso da", "→ Promemoria" |
 | `10_avvio.js` | Avvio, accesso, comandi e aggiornamento in tempo reale |
 
 ## Regole di sicurezza
