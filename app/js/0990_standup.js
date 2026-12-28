@@ -31,6 +31,8 @@ function sxSettori(L){const g={};L.forEach(t=>{const a=sxArea(t);(g[a]=g[a]||[])
     return{area:a,voci:v,min:v.reduce((s,t)=>s+(+t.minuti||0),0),mig:v.filter(t=>t.migliorabile=="SI").length}})
   .sort((x,y)=>y.voci.length-x.voci.length||y.min-x.min||x.area.localeCompare(y.area,"it"))}
 function sxAree(){const o=[];(S.cat||[]).filter(c=>c.attiva!==false).forEach(c=>{if(c.area&&!o.includes(c.area))o.push(c.area)});return o}
+/* v2.29: tocca il task o la storia per aprirne il dettaglio, come nelle altre schede */
+function sxStoria(t){const s=t.story&&S.stories.find(x=>x.id==t.story);return s?`<button type="button" class="sxlink sxst" data-sedit="${esc(s.id)}" title="Apri il dettaglio della storia">${esc(s.id)} – ${esc(s.title||"")}</button>`:""}
 const sxBreve=g=>{const d=new Date(g+"T12:00:00");return d.toLocaleDateString("it-IT",{weekday:"short"})+" "+it(g)};
 const sxNomeG=g=>{const d=new Date(g+"T12:00:00");const s=d.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"});return s.charAt(0).toUpperCase()+s.slice(1)};
 function sxMigTag(t){return t.migliorabile=="SI"?'<span class="sxtag si">migliorabile</span>':t.migliorabile=="NO"?'<span class="sxtag no">non migliorabile</span>':'<span class="sxtag nd">migliorabile non indicato</span>'}
@@ -47,7 +49,7 @@ function standup(){const dal=sxDal(),L=sxImprevisti(dal),ST=sxSettori(L),unG=dal
   const quando=unG?"oggi":"in questo periodo";
   if(!L.length){$("body").innerHTML=head+tot+`<p class="sxvuoto">Nessun imprevisto chiuso ${quando}${sxTutti()?"":" per "+esc(chi)}.</p>`;return}
   const card=s=>`<section class="sxsec"><h2>${esc(s.area)}</h2><div class="sxnum"><div><b>${s.voci.length}</b><small>${s.voci.length==1?"imprevisto":"imprevisti"}</small></div><div><b>${s.min?fmtMin(s.min):"—"}</b><small>di tempo</small></div><div class="m"><b>${s.mig} su ${s.voci.length}</b><small>migliorabili</small></div></div>
-<ul class="sxlist">${s.voci.map(t=>`<li><div class="sxt"><span class="sxd">${esc(t.desc||"(senza descrizione)")}</span>${t.categoria||!unG?`<small>${[unG?"":sxBreve(String(t.done).slice(0,10)),esc(t.categoria||"")].filter(Boolean).join(" · ")}</small>`:""}</div><div class="sxr"><span class="sxm">${t.minuti!=null&&t.minuti!==""?fmtMin(t.minuti):"—"}</span>${sxMigTag(t)}</div></li>`).join("")}</ul></section>`;
+<ul class="sxlist">${s.voci.map(t=>`<li><div class="sxt"><button type="button" class="sxd sxlink" data-edit="${esc(t.id)}" title="Apri il dettaglio del task">${esc(t.desc||"(senza descrizione)")}</button>${sxStoria(t)}${t.categoria||!unG?`<small>${[unG?"":sxBreve(String(t.done).slice(0,10)),esc(t.categoria||"")].filter(Boolean).join(" · ")}</small>`:""}</div><div class="sxr"><span class="sxm">${t.minuti!=null&&t.minuti!==""?fmtMin(t.minuti):"—"}</span>${sxMigTag(t)}</div></li>`).join("")}</ul></section>`;
   const zero=sxAree().filter(a=>!ST.some(s=>s.area==a));
   $("body").innerHTML=head+tot+`<div class="sxgrid">${ST.map(card).join("")}</div>${zero.length?`<p class="sxpiede">Nessun imprevisto ${quando} in: ${zero.map(esc).join(" · ")}.</p>`:""}`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sxdal]");if(!b)return;V.sxDal=b.dataset.sxdal;draw()});
