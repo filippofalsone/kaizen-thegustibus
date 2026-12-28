@@ -1,0 +1,45 @@
+# Prova: chiusura veloce della storia dalla scheda (v2.31) e sezione «Esito delle storie chiuse» nelle Statistiche.
+import os,sys,json
+QUI=os.path.dirname(os.path.abspath(__file__))
+BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
+from playwright.sync_api import sync_playwright
+data=json.load(open(os.path.join(QUI,'dati_prova.json')));mock=open(os.path.join(QUI,'supabase_finto.js')).read()
+ko=[]
+def ok(c,m):
+    print(' ','✓' if c else '✗',m)
+    if not c: ko.append(m)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844});err=[]
+    pg.on('pageerror',lambda e:err.append(str(e)))
+    pg.add_init_script('window.__T='+json.dumps(data))
+    pg.route('**/lib/supabase-2.120.0.js',lambda r:r.fulfill(status=200,body=mock,headers={"content-type":"application/javascript"}))
+    pg.goto(BASE+'index.html');pg.wait_for_timeout(1300)
+    pg.evaluate("ME.is_admin=true;V.tab='storie';V.sAmb='';V.sq='';draw()");pg.wait_for_timeout(250)
+    sid=pg.evaluate("(()=>{const s=S.stories.find(s=>s.status=='attiva'&&s.phase!='Chiusa'&&!isDraft(s)&&S.tasks.some(t=>t.story==s.id&&t.status=='aperta'));return s.id})()")
+    pg.evaluate("draw()");pg.wait_for_timeout(150)
+    ok(pg.locator(f'[data-sclose="{sid}"]').count()==1,'sulla scheda della storia c\'è «✓ Chiudi storia»')
+    pg.click(f'[data-sclose="{sid}"]');pg.wait_for_timeout(250)
+    ok('Prima chiudi i task' in pg.inner_text('#frm'),'con task ancora aperti avvisa e non chiude')
+    pg.click('#frm button.btn.p');pg.wait_for_timeout(150)
+    ok(pg.evaluate(f"S.stories.find(s=>s.id=={json.dumps(sid)}).phase")!='Chiusa','la storia resta aperta')
+    pg.evaluate(f"S.tasks.filter(t=>t.story=={json.dumps(sid)}&&t.status=='aperta').forEach(t=>{{t.status='fatta';t.done=TODAY}});draw()");pg.wait_for_timeout(150)
+    pg.click(f'[data-sclose="{sid}"]');pg.wait_for_timeout(250)
+    ok(pg.locator('[data-esr]').count()==3 and pg.locator('#ses').is_visible() and pg.locator('#sver').count()==1,'si apre la chiusura: obiettivo, esito e data di verifica')
+    pg.click('#scok');pg.wait_for_timeout(150)
+    ok(pg.evaluate("$('dlg').open") and pg.locator('#eserr').is_visible(),'senza esito non chiude')
+    pg.click('[data-esr="non raggiunto"]');pg.fill('#ses','Che cosa abbiamo ottenuto: 1% invece del 2%\nChe cosa resta aperto: il fornitore della carne')
+    if pg.locator('#chmot').count():pg.click('[data-chm="L\'ho fatta io al suo posto"]')
+    pg.click('#scok');pg.wait_for_timeout(300)
+    s=pg.evaluate(f"S.stories.find(s=>s.id=={json.dumps(sid)})")
+    ok(s['phase']=='Chiusa' and s['esito_ris']=='non raggiunto' and 'fornitore della carne' in s['esito'] and s['chiuso_at'],'la storia è chiusa con obiettivo ed esito, senza entrare in Modifica')
+    ok(pg.locator(f'[data-sclose="{sid}"]').count()==0,'chiusa, il pulsante sparisce')
+    # statistiche
+    pg.evaluate("V.tab='andamento';V.fp='all';V.statOpen=true;draw()");pg.wait_for_timeout(300)
+    html=pg.evaluate("flEsiti()")
+    txt=pg.evaluate("(()=>{const x=document.createElement('div');x.innerHTML=flEsiti();return x.innerText})()")
+    ok('Obiettivo raggiunto' in txt and 'non raggiunto' in txt and 'Da guardare in retrospettiva' in txt and sid in txt,'Statistiche: esito delle storie chiuse, con quelle da guardare in retrospettiva')
+    ok('4 · Esito delle storie chiuse' in pg.evaluate("flussoSec()"),'la sezione è la numero 4 dell\'analisi')
+    ok(not err,'nessun errore '+' | '.join(err[:2]))
+    b.close()
+print('ERRORI',ko);sys.exit(1 if ko else 0)

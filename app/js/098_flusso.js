@@ -103,8 +103,25 @@ function flussoSec(){if(!isAdm())return"";const p=V.fp||"3";
 <div class="filters" style="padding:0 0 8px;border:0"><select id="flper" aria-label="Periodo dell'analisi">${[["cur","Ciclo in corso"],["last","Ultimo ciclo chiuso"],["3","Ultimi 3 cicli"],["all","Tutto il periodo"]].map(o=>`<option value="${o[0]}"${p==o[0]?" selected":""}>${o[1]}</option>`).join("")}</select><span class="off" style="align-self:center">solo amministratori · riguarda le attività, non le persone</span></div>
 <h3 class="flh3">1 · Pareto 80/20</h3>${flPareto()}
 <h3 class="flh3">2 · Legge di Little</h3>${flLittle()}
-<h3 class="flh3">3 · Carta di controllo</h3>${flCarta()}`}
+<h3 class="flh3">3 · Carta di controllo</h3>${flCarta()}
+<h3 class="flh3">4 · Esito delle storie chiuse</h3>${flEsiti()}`}
 
 document.addEventListener("change",e=>{const id=e.target.id;if(id=="flper"){V.fp=e.target.value}else if(id=="flm"){V.fm=e.target.value}else if(id=="fltp"){V.ftp=e.target.value}else if(id=="flg"){V.fg=e.target.value}else return;draw();const h=$("flh");if(h)h.scrollIntoView({block:"start"})});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-flg],[data-fle]");if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.flg!=null)flLista(b.dataset.flg);else{const d=document.getElementById("fldlg");if(d)d.close();taskForm(S.tasks.find(x=>x.id==b.dataset.fle))}},true);
+
+/* ---------- 4. Esito delle storie chiuse (v2.31): obiettivo raggiunto, in parte, non raggiunto, nel periodo scelto ---------- */
+function flEsiti(){const P=flPer(),L=S.stories.filter(s=>s.status=="attiva"&&s.phase=="Chiusa"&&s.chiuso_at&&P.ok(dayOf(s.chiuso_at)));
+  if(!L.length)return`<p class="flmsg">Nessuna storia chiusa nel periodo (${esc(P.lab)}).</p>`;
+  const K=[["raggiunto","Raggiunto","var(--ok)"],["in parte","In parte","#b36b00"],["non raggiunto","Non raggiunto","var(--late)"],["","Senza esito","var(--mut)"]];
+  const tot={};K.forEach(([k])=>tot[k]=L.filter(s=>(s.esito_ris||"")==k).length);const conE=L.length-tot[""];
+  const pc=n=>conE?Math.round(n*100/conE)+"%":"—";
+  const bar=`<div class="esbar" role="img" aria-label="${K.map(([k,l])=>l+" "+tot[k]).join(", ")}">${K.filter(([k])=>tot[k]).map(([k,l,c])=>`<i style="flex:${tot[k]};background:${c}" title="${l}: ${tot[k]}"></i>`).join("")}</div>`;
+  const per={};L.forEach(s=>{const o=s.owner||"—";per[o]=per[o]||{n:0};per[o].n++;per[o][s.esito_ris||""]=(per[o][s.esito_ris||""]||0)+1});
+  const righe=Object.keys(per).sort((a,b)=>per[b].n-per[a].n||a.localeCompare(b,"it")).map(n=>`<tr><td>${esc(n)}</td><td style="text-align:right">${per[n].n}</td>${K.map(([k])=>`<td style="text-align:right">${per[n][k]||""}</td>`).join("")}</tr>`).join("");
+  const nr=L.filter(s=>s.esito_ris=="non raggiunto"||s.esito_ris=="in parte").sort((a,b)=>(b.chiuso_at||"").localeCompare(a.chiuso_at||"")).slice(0,8);
+  return`<div class="fll"><div class="fllt">Obiettivo raggiunto</div><div class="flln">${pc(tot.raggiunto)} <small>delle storie chiuse con l'esito</small></div>
+<div class="flls">${L.length} ${L.length==1?"storia chiusa":"storie chiuse"} · ${tot.raggiunto} raggiunto · ${tot["in parte"]} in parte · ${tot["non raggiunto"]} non raggiunto${tot[""]?` · ${tot[""]} senza esito`:""} <span class="off">· ${esc(P.lab)}</span></div>${bar}
+${tot[""]?`<p class="note" style="margin:8px 0 0">Le storie chiuse prima della versione 2.31, o dalla chiusura dello sprint, non hanno l'esito: si può aggiungere con Modifica.</p>`:""}</div>
+<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Responsabile</th><th style="text-align:right">Chiuse</th>${K.map(([,l])=>`<th style="text-align:right">${l}</th>`).join("")}</tr></thead><tbody>${righe}</tbody></table></div>
+${nr.length?`<p class="note" style="margin:10px 0 4px"><b>Da guardare in retrospettiva</b> (obiettivo in parte o non raggiunto):</p><ul class="eslist">${nr.map(s=>`<li><button type="button" class="sxlink" data-sedit="${esc(s.id)}">${esc(s.id)} – ${esc(s.title)}</button> <span class="off">· ${esc(s.esito_ris)} · ${esc(s.owner||"")}</span>${s.esito?`<div class="off" style="white-space:pre-line">${esc(s.esito)}</div>`:""}</li>`).join("")}</ul>`:""}`}
