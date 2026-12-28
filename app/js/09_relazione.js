@@ -133,9 +133,9 @@ const row={persona:p,retro:r,ore:v,updated_by:ME&&ME.email||null};try{const res=
 /* ---------- Matrice RACI: categorie e referenti (scheda Persone) ---------- */
 function raciBox(){const cs=S.cat||[];if(!cs.length&&!(isAdm()))return"";const adm=isAdm(),rcOn=typeof raciDi=="function"&&(S.raci||[]).some(x=>x.lettera!="A");const aree=[...new Set(cs.map(c=>c.area))];
 return`<h3 class="rh" id="raci">Matrice RACI: attività e referenti</h3><p class="note" style="margin-top:0">Le attività sono le categorie dei task. Il referente (A) viene aggiunto tra le persone coinvolte quando si sceglie l'attività.${rcOn?" Per ogni attività sono indicati anche chi esegue (R), chi va consultato prima (C) e chi va informato dopo (I): R, C e I si aggiornano dal file della Matrice.":""}${adm?" Le modifiche si salvano subito.":" La modificano gli amministratori."}</p>
-<div class="racisrch"><input type="search" id="raciQ" placeholder="🔍 Cerca attività o referente" value="${esc(V.raciQ||"")}" aria-label="Cerca nella Matrice RACI"><select id="raciRf" aria-label="Filtra per referente"><option value="">Tutti i referenti</option>${[...new Set((S.raci||[]).filter(x=>x.lettera=="A").map(x=>x.persona))].sort().map(n=>`<option${V.raciRf==n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${V.raciRf=="__none"?" selected":""}>Senza referente</option></select><span class="off" id="raciN"></span></div>
+<div class="racisrch"><input type="search" id="raciQ" placeholder="🔍 Cerca attività o nominativo" value="${esc(V.raciQ||"")}" aria-label="Cerca nella Matrice RACI"><select id="raciRf" aria-label="Filtra per nominativo"><option value="">Tutti i nominativi</option>${[...new Set((S.raci||[]).map(x=>x.persona))].sort((a,b)=>a.localeCompare(b,"it")).map(n=>`<option${V.raciRf==n?" selected":""}>${esc(n)}</option>`).join("")}<option value="__none"${V.raciRf=="__none"?" selected":""}>Senza referente</option></select><button type="button" class="btn sm" id="raciPdf" title="Apre la Matrice pronta da stampare o salvare in PDF">📄 Scarica PDF</button><span class="off" id="raciN"></span></div>
 <div class="scroll"><table class="raci"><thead><tr><th>Attività</th><th>Referente (A)</th>${rcOn?"<th>Esegue (R)</th><th>Consultati (C)</th><th>Informati (I)</th>":""}${adm?"<th>Attiva</th>":""}</tr></thead><tbody>
-${aree.map(a=>`<tr class="sec" data-rarea="${esc(a)}"><td colspan="${(adm?3:2)+(rcOn?3:0)}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr data-rcid="${esc(c.id)}" data-rarea="${esc(a)}"${c.attiva?"":' class="off"'}><td>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${rcOn?["R","C","I"].map(l=>`<td class="rcx">${raciDi(c.id,l).map(esc).join(", ")||"·"}</td>`).join(""):""}${adm?`<td class="raciact"><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"> <button type="button" class="alx" data-raed="${esc(c.id)}" aria-label="Modifica ${esc(c.nome)}">✏️ Modifica</button></td>`:""}</tr>`}).join("")).join("")}
+${aree.map(a=>`<tr class="sec" data-rarea="${esc(a)}"><td colspan="${(adm?3:2)+(rcOn?3:0)}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr data-rcid="${esc(c.id)}" data-rarea="${esc(a)}"${c.attiva?"":' class="off"'}><td><span class="racilet" hidden></span>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${rcOn?["R","C","I"].map(l=>`<td class="rcx">${raciDi(c.id,l).map(esc).join(", ")||"·"}</td>`).join(""):""}${adm?`<td class="raciact"><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"> <button type="button" class="alx" data-raed="${esc(c.id)}" aria-label="Modifica ${esc(c.nome)}">✏️ Modifica</button></td>`:""}</tr>`}).join("")).join("")}
 </tbody></table></div>
 ${adm?`<div class="xpbox"><button type="button" class="btn p" id="rnGo">+ Nuova attività</button> <span class="off">Area, nome e chi fa cosa (A/R/C/I) in un solo passaggio.</span></div>`:""}`}
 async function raciSave(el){if(!(isAdm()))return;const id=el.dataset.cid,c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const by=ME.email||null;
@@ -219,15 +219,43 @@ async function raciDel(c){if(S.tasks.some(t=>t.categoria==c.nome)){toast("È usa
 document.addEventListener("click",e=>{const b=e.target.closest("[data-raed]");if(b){e.preventDefault();raciEdit(b.dataset.raed)}});
 /* ordine di visualizzazione della Matrice (per area, come in tabella) */
 function raciOrd(){const cs=S.cat||[],aree=[...new Set(cs.map(c=>c.area))];return aree.flatMap(a=>cs.filter(c=>c.area==a))}
-/* ricerca nella Matrice RACI: parte del nome dell'attività o del referente, e/o un referente scelto */
+/* ricerca nella Matrice RACI: parte del nome dell'attività o di una persona, e/o un nominativo scelto */
 const raciNorm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const raciFiltro=()=>!!((V.raciQ||"").trim()||V.raciRf);
-function raciMatch(c){const q=raciNorm((V.raciQ||"").trim()),r=refOf(c.nome)||"";
-  if(V.raciRf=="__none"&&r)return false;if(V.raciRf&&V.raciRf!="__none"&&r!=V.raciRf)return false;
-  if(!q)return true;return q.split(/\s+/).every(w=>raciNorm(c.nome).includes(w)||raciNorm(r).includes(w)||raciNorm(c.area).includes(w))}
+/* v2.29: il nominativo scelto trova le attività dove la persona ha una lettera qualsiasi (A, R, C o I); la ricerca a parole guarda anche tutte le persone della riga */
+const raciLetDi=(c,n)=>((S.raci||[]).find(x=>x.categoria==c.id&&x.persona==n)||{}).lettera||"";
+function raciMatch(c){const q=raciNorm((V.raciQ||"").trim()),r=refOf(c.nome)||"",pers=(S.raci||[]).filter(x=>x.categoria==c.id).map(x=>x.persona);
+  if(V.raciRf=="__none"&&r)return false;if(V.raciRf&&V.raciRf!="__none"&&!raciLetDi(c,V.raciRf))return false;
+  if(!q)return true;return q.split(/\s+/).every(w=>raciNorm(c.nome).includes(w)||raciNorm(c.area).includes(w)||pers.some(n=>raciNorm(n).includes(w)))}
 function raciApply(){const rows=[...document.querySelectorAll("table.raci tr[data-rcid]")];if(!rows.length)return;let n=0;const vis={};
-  rows.forEach(tr=>{const c=(S.cat||[]).find(x=>x.id==tr.dataset.rcid);const ok=c&&raciMatch(c);tr.hidden=!ok;if(ok){n++;vis[tr.dataset.rarea]=1}});
+  const P=V.raciRf&&V.raciRf!="__none"?V.raciRf:"",cnt={};
+  rows.forEach(tr=>{const c=(S.cat||[]).find(x=>x.id==tr.dataset.rcid);const ok=c&&raciMatch(c);tr.hidden=!ok;if(ok){n++;vis[tr.dataset.rarea]=1}
+    const sp=tr.querySelector(".racilet");if(sp){const l=ok&&P?raciLetDi(c,P):"";sp.textContent=l;sp.hidden=!l;sp.title=l?P+": "+({A:"referente",R:"esegue",C:"va consultato",I:"va informato"})[l]:"";if(l)cnt[l]=(cnt[l]||0)+1}});
   document.querySelectorAll("table.raci tr.sec").forEach(tr=>tr.hidden=!vis[tr.dataset.rarea]);
-  const el=$("raciN");if(el)el.textContent=raciFiltro()?(n?`${n} ${n==1?"attività trovata":"attività trovate"}${n>1&&isAdm()?" · apri ✏️ Modifica e scorri con ▲ ▼":""}`:"Nessuna attività trovata"):""}
+  const el=$("raciN");if(el)el.textContent=raciFiltro()?(n?`${n} ${n==1?"attività trovata":"attività trovate"}${P?" · "+P+": "+["A","R","C","I"].filter(l=>cnt[l]).map(l=>cnt[l]+" "+l).join(", "):""}${n>1&&isAdm()?" · apri ✏️ Modifica e scorri con ▲ ▼":""}`:"Nessuna attività trovata"):""}
 document.addEventListener("input",e=>{if(e.target&&e.target.id=="raciQ"){V.raciQ=e.target.value;raciApply()}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id=="raciRf"){V.raciRf=e.target.value;raciApply()}});
+
+/* v2.29 · Matrice RACI in PDF: si apre una pagina pronta da stampare; "Salva come PDF" (computer) o Condividi › Stampa › PDF (telefono) */
+function raciPdfHtml(){const cs=(S.cat||[]).filter(c=>c.attiva),aree=[...new Set(cs.map(c=>c.area))],L=(c,l)=>raciDi(c.id,l).join(", ");
+  const oggi=it4(TODAY),per={};(S.raci||[]).forEach(x=>{const c=cs.find(y=>y.id==x.categoria);if(c)(per[x.persona]=per[x.persona]||[]).push([x.lettera,c])});
+  const tab=aree.map(a=>`<tr class="ar"><td colspan="5">${esc(a)}</td></tr>`+cs.filter(c=>c.area==a).map(c=>`<tr><td>${esc(c.nome)}</td><td class="a">${esc(L(c,"A"))||"—"}</td><td>${esc(L(c,"R"))}</td><td>${esc(L(c,"C"))}</td><td>${esc(L(c,"I"))}</td></tr>`).join("")).join("");
+  const ord={A:0,R:1,C:2,I:3},nomi={A:"Referente",R:"Esegue",C:"Consultato",I:"Informato"};
+  const pp=Object.keys(per).sort((a,b)=>a.localeCompare(b,"it")).map(n=>`<div class="pp"><h3>${esc(n)}</h3><ul>${per[n].sort((x,y)=>ord[x[0]]-ord[y[0]]||x[1].nome.localeCompare(y[1].nome,"it")).map(([l,c])=>`<li><b class="l">${l}</b> ${esc(c.nome)} <span class="g">· ${esc(c.area)} · ${nomi[l]}</span></li>`).join("")}</ul></div>`).join("");
+  return`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Matrice RACI The Gustibus – ${oggi}</title><style>
+@page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#14202f;margin:0}
+h1{font-size:17pt;margin:0 0 2px}h2{font-size:13pt;margin:18px 0 6px;color:#1f3864}.sub{color:#5b6676;margin:0 0 8px}
+.leg{margin:0 0 10px;font-size:10pt}.leg b{display:inline-block;width:18px;text-align:center;background:#1f3864;color:#fff;border-radius:3px;margin:0 3px 0 10px}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #c9d1dc;padding:4px 6px;vertical-align:top;text-align:left}th{background:#1f3864;color:#fff;font-size:10pt}
+thead{display:table-header-group}tr{page-break-inside:avoid}tr.ar td{background:#e8eef7;font-weight:bold;color:#1f3864}td.a{font-weight:bold}
+.per{column-count:3;column-gap:18px}.pp{break-inside:avoid;margin:0 0 10px}.pp h3{font-size:11pt;margin:0 0 3px;border-bottom:1px solid #c9d1dc}.pp ul{margin:0;padding:0;list-style:none}.pp li{margin:2px 0}.l{display:inline-block;width:16px;text-align:center;background:#2e75b6;color:#fff;border-radius:3px;font-size:9pt}.g{color:#5b6676;font-size:9pt}
+.np{page-break-before:always}.btn{font:inherit;padding:8px 14px;margin:0 0 10px;border-radius:8px;border:1px solid #2e75b6;background:#2e75b6;color:#fff}@media print{.btn{display:none}}
+</style></head><body><button class="btn" onclick="print()">Stampa o salva in PDF</button>
+<h1>Matrice RACI – The Gustibus</h1><p class="sub">Versione in uso al ${oggi} · ${cs.length} attività in ${aree.length} aree</p>
+<p class="leg"><b>A</b>Referente: decide e risponde (uno per attività)<b>R</b>Esegue<b>C</b>Va consultato prima<b>I</b>Va informato</p>
+<table><thead><tr><th style="width:30%">Attività</th><th>A – Referente</th><th>R – Esegue</th><th>C – Consultati</th><th>I – Informati</th></tr></thead><tbody>${tab}</tbody></table>
+<h2 class="np">Per persona</h2><div class="per">${pp}</div></body></html>`}
+function raciPdf(){if(!(S.cat||[]).length){toast("La Matrice RACI non è ancora stata caricata.");return}const h=raciPdfHtml();
+  const w=window.open("","_blank");if(!w){toast("Il browser ha bloccato la nuova finestra: consenti i popup per questo sito e riprova.");return}
+  w.document.open();w.document.write(h);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)}
+document.addEventListener("click",e=>{if(e.target.closest("#raciPdf"))raciPdf()});
