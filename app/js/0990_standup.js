@@ -19,7 +19,9 @@ const sxIso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+St
 /* giorno di partenza proposto: ieri, oppure venerdì se oggi è lunedì */
 function sxDalBase(oggi){const d=new Date((oggi||TODAY)+"T12:00:00");d.setDate(d.getDate()-(d.getDay()==1?3:1));const x=sxIso(d);return x<SX_MIN?SX_MIN:x}
 function sxDal(){let x=V.sxDal||sxDalBase();if(x>TODAY)x=TODAY;if(x<SX_MIN)x=SX_MIN<TODAY?SX_MIN:TODAY;return x}
-function sxImprevisti(dal){return S.tasks.filter(t=>{if(t.status!="fatta"||!t.done||!sxIsImp(t))return false;const g=String(t.done).slice(0,10);return g>=dal&&g<=TODAY&&(sxTutti()||sxDi(t,V.me))})}
+/* v2.29: fuori dallo stand-up i task riservati o in bozza e quelli di storie riservate o in bozza, in qualsiasi stato sia la storia */
+function sxNascosto(t){if(t.riservata||isDraft(t))return true;const s=t.story&&S.stories.find(x=>x.id==t.story);return!!(s&&(s.riservata||isDraft(s)))}
+function sxImprevisti(dal){return S.tasks.filter(t=>{if(t.status!="fatta"||!t.done||!sxIsImp(t)||sxNascosto(t))return false;const g=String(t.done).slice(0,10);return g>=dal&&g<=TODAY&&(sxTutti()||sxDi(t,V.me))})}
 /* nel menu in basso a sinistra, solo in questa scheda e per gli amministratori: «Tutto il team» */
 function sxMenu(){const m=$("me");if(!m||V.tab!="standup"||!isAdm())return;m.insertAdjacentHTML("afterbegin",`<option value="${SX_TUTTI}"${sxTutti()?" selected":""}>Tutto il team</option>`);if(sxTutti())m.value=SX_TUTTI}
 function sxArea(t){const c=t.categoria&&typeof catDi=="function"?catDi(t.categoria):null;return c&&c.area?c.area:SX_ALTRO}

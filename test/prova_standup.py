@@ -34,6 +34,11 @@ with sync_playwright() as p:
     ok('Imprevisto SXA' in t and 'Imprevisto SXB' in t and 'Imprevisto SXE' in t,'persona scelta: vede i suoi imprevisti di ieri')
     ok('Imprevisto SXC' not in t,'non vede quelli di un collega')
     ok('Imprevisto SXF' not in t,'gli annullati non contano')
+    hid=pg.evaluate("""(()=>{const g=sxDal(),a=S.cat.find(x=>x.attiva!==false).nome,mk=(id,story,x)=>Object.assign({id,desc:'Imprevisto '+id,story,owner:V.me,members:[],due:g,done:g,status:'fatta',prio:'Media',cad:'Una tantum',note:'',tipo:'Imprevisto',categoria:a,minuti:'10',migliorabile:'SI',chi_poteva:'',sigla:''},x||{});
+      S.stories.push({id:'ST-SXR',title:'Riservata',owner:V.me,members:[],status:'attiva',phase:'Chiusa',riservata:true,bozza:false},{id:'ST-SXB',title:'Bozza',owner:V.me,members:[],status:'annullata',phase:'Da fare',riservata:false,bozza:true,pubblica_dal:null});
+      S.tasks.push(mk('SXH1','ST-SXR'),mk('SXH2','ST-SXB'),mk('SXH3',null,{riservata:true}),mk('SXH4',null,{bozza:true}));draw();return document.getElementById('body').innerText})()""")
+    ok(not any('Imprevisto SXH'+k in hid for k in '1234'),'esclusi i task riservati o in bozza e quelli di storie riservate o in bozza, anche chiuse o annullate')
+    pg.evaluate("S.tasks=S.tasks.filter(t=>!t.id.startsWith('SXH'));S.stories=S.stories.filter(s=>!s.id.startsWith('ST-SX'));draw()")
     ok('Imprevisto SXG' not in t,'di base il periodo parte da ieri (il lunedì da venerdì): il giorno prima non c\'è')
     ok(pg.evaluate("sxDalBase('2026-12-21')")=='2026-12-18','il lunedì il periodo parte da venerdì')
     ok(pg.evaluate("sxDalBase('2026-12-23')")=='2026-12-22','negli altri giorni parte da ieri')
