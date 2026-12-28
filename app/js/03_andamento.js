@@ -15,7 +15,7 @@ ${P.n?`<div class="scroll"><table class="tptab"><thead><tr><th>Tipo</th><th styl
 ${imp.length?`<p class="off" style="margin:0 0 6px">${imp.length} imprevisti chiusi nel periodo${impAvg!=null?` · media squadra ${fmtMin(impAvg)} a persona`:""}${senzaMin?` · ${senzaMin} senza minuti indicati`:""}</p><div class="scroll"><table><thead><tr><th>Imprevisto</th><th>Fatto il</th><th style="text-align:right">Tempo</th></tr></thead><tbody>${imp.map(t=>`<tr data-edit="${esc(t.id)}" style="cursor:pointer"><td>${esc(t.desc)}</td><td>${itW(t.done)}</td><td class="n">${t.minuti==null||t.minuti===""?'<span class="off">—</span>':fmtMin(t.minuti)}</td></tr>`).join("")}<tr><td><b>Totale</b></td><td></td><td class="n"><b>${fmtMin(impTot)}</b></td></tr></tbody></table></div>`:`<p class="note">Nessun imprevisto chiuso in questo periodo.</p>`}`}
 function andamento(){const rs=R(),nr=nextR(),lr=lastR(),me=V.me;$("add").textContent="";
 const team=[...new Set(S.tasks.filter(t=>t.owner&&t.owner!="Tutti"&&t.status!="annullata").map(t=>t.owner))].filter(n=>active().includes(n));
-const cycOf=r=>{const i=rs.indexOf(r);return{from:i>0?rs[i-1]:"",to:r}};
+
 const stat=(p,r)=>{const own=S.tasks.filter(t=>t.owner==p&&t.status!="annullata");const done=own.filter(t=>t.status=="fatta"&&t.done&&cyc(t.done)==r);const due=own.filter(t=>t.due&&cyc(t.due)==r);
 const ontime=done.filter(t=>t.due&&t.done<=t.due).length;const min=done.reduce((a,t)=>a+(+t.minuti||0),0);const wm=done.filter(t=>t.minuti!=null&&t.minuti!=="").length;
 return{fatte:done.length,dovute:due.length,chiuseDovute:due.filter(t=>t.status=="fatta").length,puntuali:done.length?Math.round(ontime/done.length*100):null,min,conMin:done.length?Math.round(wm/done.length*100):null}};

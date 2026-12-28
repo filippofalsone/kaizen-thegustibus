@@ -1,4 +1,4 @@
-/* Kaizen The Gustibus – Relazione dello sprint (Word) e mappa degli incroci tra le persone */
+/* Kaizen The Gustibus – Relazione dello sprint (Word), incroci tra le persone, capacità e Matrice RACI (gestione, ricerca per nominativo, PDF) */
 
 /* ---------- Dati del ciclo ---------- */
 function cicloDi(r){const rs=R(),i=rs.indexOf(r);return{r,from:i>0?rs[i-1]:""}}

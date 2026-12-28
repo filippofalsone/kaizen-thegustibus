@@ -48,7 +48,7 @@ const k="kz-rl-"+j.v;let n=0;try{n=+sessionStorage.getItem(k)||0}catch(e){}if(n>
 if($("dlg")&&$("dlg").open){toast("È disponibile una versione nuova dell'app: si aggiornerà quando chiudi questa finestra.");$("dlg").addEventListener("close",checkVer,{once:true});return}
 try{sessionStorage.setItem(k,n+1)}catch(e){}location.replace(location.pathname+"?v="+encodeURIComponent(j.v)+location.hash)}).catch(()=>{})}catch(e){}}
 checkVer();
-document.addEventListener("change",e=>{const el=e.target;if(!el||!el.classList)return;if(el.classList.contains("capin"))capSave(el);else if(el.classList.contains("raciR")||el.classList.contains("raciA")||el.classList.contains("raciN"))raciSave(el);else if(el.id=="rnA"){$("rnAn").hidden=el.value!="__new"}});
+document.addEventListener("change",e=>{const el=e.target;if(!el||!el.classList)return;if(el.classList.contains("capin"))capSave(el);else if(el.classList.contains("raciR")||el.classList.contains("raciA")||el.classList.contains("raciN"))raciSave(el)});
 /* alle 17:30 del giorno della retrospettiva l'app passa da sola al ciclo successivo */
 let LASTNR=null;setInterval(()=>{try{if(!ME)return;const n=nextR();if(LASTNR!==null&&n!==LASTNR&&!($("dlg")&&$("dlg").open))draw();LASTNR=n}catch(e){}},60000);
 /* Cruscotto → elenco filtrato → indietro (pulsante o tasto indietro del telefono/browser) */

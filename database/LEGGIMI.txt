@@ -31,20 +31,20 @@ non servono per un database nuovo, il file 00 contiene già il loro risultato)
   14_chiusura_sprint.sql      chiusura sprint: riportata_da, riporti (v2.6)
   15_revoca_anon.sql          pulizia permessi tabella capacita (v2.7)
   16_fix_salvataggio_pubblicate.sql  correzione: salvataggio di elementi già pubblicati o riservati (v2.7.1)
-  17_allegati.sql             allegati a storie e sotto-task + spazio file privato (v2.8)
+  17_allegati.sql             allegati a storie e task + spazio file privato (v2.8)
   18_spazio.sql               funzione spazio occupato per gli amministratori (v2.8)
   19_impostazioni.sql         impostazioni dell'app, modificabili dal super utente (v2.9)
   20_letture.sql              notifiche viste e nomi in verde (v2.10)
-  21_appuntamenti.sql         appuntamenti di storie e sotto-task (v2.12)
+  21_appuntamenti.sql         appuntamenti di storie e task (v2.12)
   22_novita_viste.sql         novità viste uguali su tutti i dispositivi (v2.13.2)
   23_proposte_ia.sql          proposte notturne di Claude IA per le descrizioni (v2.15)
   24_raci_completa.sql        Matrice RACI completa: R, C e I oltre al referente (v2.17); va rieseguito dopo aver creato le persone
-  25_persone_informate.sql    sotto-task: elenco delle persone informate (lettera I della Matrice RACI) (v2.18)
+  25_persone_informate.sql    task: elenco delle persone informate (lettera I della Matrice RACI) (v2.18)
   26_raci_v2.sql              Matrice RACI versione 2: nuove attività, "Software" diventa "Software Gestionali in uso", tutte le lettere (v2.18); va rieseguito dopo aver creato le persone
   27_unifica_manutenzione.sql attività "Manuetenzione" (scritta male) unita in "Manutenzioni" (dic 2026)
   28_allinea_permessi.sql     toglie permessi che l'app non usa (svuotare tabelle, collegamenti, controlli) e la tabella di appoggio backup_manuel_aggiornamento (v2.19)
   29_vedi_come.sql            gli amministratori possono leggere il momento "novità viste" di tutti, per "vedi come" (v2.23)
-  30_chiuso_da.sql            storie e sotto-task: chi li ha chiusi, quando e perché (se al posto del responsabile); recupera chi e quando dallo storico (v2.27)
+  30_chiuso_da.sql            storie e task: chi li ha chiusi, quando e perché (se al posto del responsabile); recupera chi e quando dallo storico (v2.27)
 
 REGOLE
   - Ogni modifica prima nel progetto di prova, poi in produzione.
