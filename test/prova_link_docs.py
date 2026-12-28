@@ -1,4 +1,4 @@
-# Prova: pulsante «📚 Manuali operativi (Kaizen Docs)» (v2.32) sotto il proprio nome, verso docs/ (stesso accesso).
+# Prova: pulsante «📚 Kaizen Docs» (v2.32) sotto il proprio nome, verso docs/ (stesso accesso).
 import os,sys,json
 QUI=os.path.dirname(os.path.abspath(__file__))
 BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
