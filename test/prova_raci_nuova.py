@@ -1,0 +1,52 @@
+# Prova: Matrice RACI (v2.29) – nuova attività in una finestra con la lettera A/R/C/I per ogni persona;
+# un solo referente (A); la stessa griglia nella modifica.
+import os,sys,json
+QUI=os.path.dirname(os.path.abspath(__file__))
+BASE=os.environ.get('KAIZEN_URL','http://localhost:8765/app/')
+from playwright.sync_api import sync_playwright
+data=json.load(open(os.path.join(QUI,'dati_prova.json')));mock=open(os.path.join(QUI,'supabase_finto.js')).read()
+ko=[]
+def ok(c,m):
+    print(' ','✓' if c else '✗',m)
+    if not c: ko.append(m)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844});err=[]
+    pg.on('pageerror',lambda e:err.append(str(e)))
+    pg.add_init_script('window.__T='+json.dumps(data))
+    pg.route('**/lib/supabase-2.120.0.js',lambda r:r.fulfill(status=200,body=mock,headers={"content-type":"application/javascript"}))
+    pg.goto(BASE+'index.html');pg.wait_for_timeout(1300)
+    pg.evaluate("ME.is_admin=true;V.tab='persone';V.ptab='raci';draw()");pg.wait_for_timeout(250)
+    P=pg.evaluate("active().filter(n=>n!='Tutti').slice(0,4)")
+    pg.click('#rnGo');pg.wait_for_timeout(200)
+    ok(pg.evaluate("$('dlg').open") and pg.locator('.rgr').count()>=4,'«+ Nuova attività» apre una finestra con una riga per persona')
+    pg.fill('#rwN','Ordini del pane di prova')
+    q=lambda n,l:f'.rgr[data-rgp="{n}"] .rgk[data-rgl="{l}"]'
+    pg.click(q(P[0],'A'));pg.click(q(P[1],'A'))
+    ok(pg.locator('.rgk.on[data-rgl="A"]').count()==1 and pg.locator(q(P[1],'A')+'.on').count()==1,'un solo referente: scegliendo un altro A il primo si toglie')
+    pg.click(q(P[0],'R'));pg.click(q(P[2],'C'));pg.click(q(P[3],'I'));pg.click(q(P[3],'I'))
+    ok(pg.locator(q(P[3],'I')+'.on').count()==0,'toccando di nuovo la lettera si toglie')
+    pg.click(q(P[3],'C'));pg.click(q(P[3],'I'))
+    ok(pg.locator(f'.rgr[data-rgp="{P[3]}"] .rgk.on').count()==1,'una sola lettera per persona')
+    pg.evaluate("window.__up=[]");pg.click('#frm button.btn.p');pg.wait_for_timeout(400)
+    c=pg.evaluate("(S.cat||[]).find(x=>x.nome=='Ordini del pane di prova')")
+    ok(c is not None,'l\'attività è stata aggiunta')
+    L=pg.evaluate(f"raciLettere({json.dumps(c['id'])})") if c else {}
+    ok(L=={P[1]:'A',P[0]:'R',P[2]:'C',P[3]:'I'},'lettere salvate per ogni persona '+json.dumps(L))
+    ins=pg.evaluate("(window.__up||[]).filter(x=>x[0]=='raci'&&x[2]=='insert').map(x=>x[1].length)")
+    ok(ins==[4],'inviate al database in un solo inserimento')
+    ok(pg.evaluate(f"refOf({json.dumps('Ordini del pane di prova')})")==P[1],'il referente risulta nella Matrice')
+    # modifica: stessa griglia
+    pg.evaluate(f"raciEdit({json.dumps(c['id'])})");pg.wait_for_timeout(200)
+    ok(pg.locator(q(P[1],'A')+'.on').count()==1 and pg.locator(q(P[2],'C')+'.on').count()==1,'nella modifica la griglia mostra le lettere già scelte')
+    pg.click(q(P[2],'R'));pg.click('#frm button.btn.p');pg.wait_for_timeout(400)
+    ok(pg.evaluate(f"raciLettere({json.dumps(c['id'])})")[P[2]]=='R','dalla modifica si cambiano le lettere')
+    # senza referente: chiede conferma
+    pg.click('#rnGo');pg.wait_for_timeout(200);pg.fill('#rwN','Senza referente');pg.once('dialog',lambda d:d.dismiss());pg.click('#frm button.btn.p');pg.wait_for_timeout(200)
+    ok(pg.evaluate("$('dlg').open") and not pg.evaluate("(S.cat||[]).some(x=>x.nome=='Senza referente')"),'senza referente chiede conferma prima di aggiungere')
+    pg.evaluate("$('dlg').close()")
+    wide=pg.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1")
+    ok(wide,'sul telefono la pagina non scorre di lato')
+    ok(not err,'nessun errore '+' | '.join(err[:2]))
+    b.close()
+print('ERRORI',ko);sys.exit(1 if ko else 0)

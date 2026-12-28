@@ -137,18 +137,46 @@ return`<h3 class="rh" id="raci">Matrice RACI: attività e referenti</h3><p class
 <div class="scroll"><table class="raci"><thead><tr><th>Attività</th><th>Referente (A)</th>${rcOn?"<th>Esegue (R)</th><th>Consultati (C)</th><th>Informati (I)</th>":""}${adm?"<th>Attiva</th>":""}</tr></thead><tbody>
 ${aree.map(a=>`<tr class="sec" data-rarea="${esc(a)}"><td colspan="${(adm?3:2)+(rcOn?3:0)}"><b>${esc(a)}</b></td></tr>`+cs.filter(c=>c.area==a).map(c=>{const r=refOf(c.nome);return`<tr data-rcid="${esc(c.id)}" data-rarea="${esc(a)}"${c.attiva?"":' class="off"'}><td>${adm?`<input class="raciN" data-cid="${esc(c.id)}" value="${esc(c.nome)}" aria-label="Nome dell'attività">`:esc(c.nome)}</td><td>${adm?`<select class="raciR" data-cid="${esc(c.id)}" aria-label="Referente"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select>`:esc(r||"—")}</td>${rcOn?["R","C","I"].map(l=>`<td class="rcx">${raciDi(c.id,l).map(esc).join(", ")||"·"}</td>`).join(""):""}${adm?`<td class="raciact"><input type="checkbox" class="raciA" data-cid="${esc(c.id)}"${c.attiva?" checked":""} aria-label="Attiva"> <button type="button" class="alx" data-raed="${esc(c.id)}" aria-label="Modifica ${esc(c.nome)}">✏️ Modifica</button></td>`:""}</tr>`}).join("")).join("")}
 </tbody></table></div>
-${adm?`<div class="xpbox"><b>Nuova attività</b><div class="xprow"><select id="rnA" aria-label="Area">${aree.map(a=>`<option>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="rnAn" placeholder="Nome della nuova area" hidden><input id="rnN" placeholder="Nome dell'attività"><select id="rnR" aria-label="Referente"><option value="">Referente…</option>${active().map(n=>`<option>${esc(n)}</option>`).join("")}</select><button type="button" class="btn p" id="rnGo">Aggiungi</button></div></div>`:""}`}
+${adm?`<div class="xpbox"><button type="button" class="btn p" id="rnGo">+ Nuova attività</button> <span class="off">Area, nome e chi fa cosa (A/R/C/I) in un solo passaggio.</span></div>`:""}`}
 async function raciSave(el){if(!(isAdm()))return;const id=el.dataset.cid,c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const by=ME.email||null;
 try{if(el.classList.contains("raciR")){const v=el.value;let r=await sb.from("raci").delete().eq("categoria",id).eq("lettera","A");if(r&&r.error)throw r.error;if(v){r=await sb.from("raci").upsert({categoria:id,persona:v,lettera:"A"});if(r&&r.error)throw r.error}S.raci=(S.raci||[]).filter(x=>!(x.categoria==id&&(x.lettera=="A"||x.persona==v))).concat(v?[{categoria:id,persona:v,lettera:"A"}]:[]);toast(v?`Referente di “${c.nome}”: ${v}`:`“${c.nome}” è senza referente`)}
 else if(el.classList.contains("raciA")){const r=await sb.from("categorie").update({attiva:el.checked,updated_by:by}).eq("id",id);if(r&&r.error)throw r.error;c.attiva=el.checked;toast(`“${c.nome}” ${c.attiva?"attiva":"disattivata: non compare più nella tendina"}`)}
 else if(el.classList.contains("raciN")){const v=el.value.trim();if(!v||v==c.nome){el.value=c.nome;return}if((S.cat||[]).some(x=>x!==c&&x.nome.toLowerCase()==v.toLowerCase())){toast("Esiste già un'attività con questo nome.");el.value=c.nome;return}const r=await sb.from("categorie").update({nome:v,updated_by:by}).eq("id",id);if(r&&r.error)throw r.error;const old=c.nome;c.nome=v;S.tasks.forEach(t=>{if(t.categoria==old)t.categoria=v});save();toast(`Attività rinominata: “${v}”`)}}
 catch(e){toast("Modifica non salvata: "+(e.message||e));draw()}}
-async function raciAdd(){if(!(isAdm()))return;const area=$("rnA").value=="__new"?$("rnAn").value.trim():$("rnA").value,nome=$("rnN").value.trim(),ref=$("rnR").value;
-if(!area||!nome){toast("Scrivi area e nome dell'attività.");return}if((S.cat||[]).some(x=>x.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return}
-const n=Math.max(0,...(S.cat||[]).map(c=>+String(c.id).replace(/\D/g,"")||0))+1,id="C"+String(n).padStart(2,"0");
-const row={id,area,nome,ordine:Math.max(...(S.cat||[]).filter(c=>c.area==area).map(c=>c.ordine),0)+1,attiva:true,updated_by:ME.email||null};
-try{let r=await sb.from("categorie").insert(row);if(r&&r.error)throw r.error;if(ref){r=await sb.from("raci").upsert({categoria:id,persona:ref,lettera:"A"});if(r&&r.error)throw r.error}
-(S.cat=S.cat||[]).push(row);S.cat.sort((a,b)=>a.area==b.area?a.ordine-b.ordine:0);if(ref)(S.raci=S.raci||[]).push({categoria:id,persona:ref,lettera:"A"});toast(`Aggiunta “${nome}”`);draw()}catch(e){toast("Attività non aggiunta: "+(e.message||e))}}
+async function raciAdd(){raciNew()}
+/* v2.29 · Nuova attività della Matrice in una finestra: area, nome e, per ogni persona, la lettera A/R/C/I */
+function raciNew(){if(!isAdm())return;const aree=[...new Set((S.cat||[]).map(x=>x.area))];
+  openDlg(`<h3>Nuova attività della Matrice RACI</h3><div class="f">
+<div><label for="rwA">Area</label><select id="rwA">${aree.map(a=>`<option${a==V.raciNewArea?" selected":""}>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="rwAn" placeholder="Nome della nuova area" hidden style="margin-top:6px"></div>
+<div><label for="rwN">Attività</label><input id="rwN" required placeholder="Es. Ordini al fornitore del pane"></div>
+${raciGrid(null)}
+<div><label class="chk"><input type="checkbox" id="rwOn" checked> Attiva (compare nella tendina dei task)</label></div>
+</div><div class="acts"><button type="button" class="btn" id="cx">Annulla</button><button class="btn p">Aggiungi</button></div>`,
+  ()=>{const area=$("rwA").value=="__new"?$("rwAn").value.trim():$("rwA").value,nome=$("rwN").value.trim(),lett=raciGridRead(document),on=$("rwOn").checked;
+    if(!area||!nome){toast("Scrivi area e nome dell'attività.");return false}
+    if((S.cat||[]).some(x=>x.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return false}
+    if(!raciGridA(lett)&&!confirm("Non hai indicato il referente (A). Aggiungere lo stesso l'attività?"))return false;
+    V.raciNewArea=area;raciNewSave({area,nome,lett,on})},
+  f=>{$("cx").onclick=()=>$("dlg").close();raciGridBind(f);$("rwA").onchange=()=>{$("rwAn").hidden=$("rwA").value!="__new";if(!$("rwAn").hidden)$("rwAn").focus()};setTimeout(()=>$("rwN").focus(),50)})}
+async function raciNewSave(v){const n=Math.max(0,...(S.cat||[]).map(c=>+String(c.id).replace(/\D/g,"")||0))+1,id="C"+String(n).padStart(2,"0");
+  const row={id,area:v.area,nome:v.nome,ordine:Math.max(...(S.cat||[]).filter(c=>c.area==v.area).map(c=>c.ordine),0)+1,attiva:v.on,updated_by:ME.email||null};
+  try{const r=await sb.from("categorie").insert(row);if(r&&r.error)throw r.error;(S.cat=S.cat||[]).push(row);S.cat.sort((a,b)=>a.area==b.area?a.ordine-b.ordine:0);
+    await raciScrivi(id,v.lett);const k=Object.keys(v.lett).length;toast(`Aggiunta “${v.nome}”`+(k?` con ${k} ${k==1?"persona":"persone"} nella Matrice`:""));draw()}
+  catch(e){toast("Attività non aggiunta: "+(e.message||e));draw()}}
+/* griglia persone × lettere: una lettera per persona, un solo referente (A) */
+const RACI_L=[["A","Referente: decide e risponde"],["R","Esegue"],["C","Va consultato prima"],["I","Va informato"]];
+function raciLettere(cid){const o={};(S.raci||[]).filter(x=>x.categoria==cid).forEach(x=>o[x.persona]=x.lettera);return o}
+function raciGrid(cid){const L=cid?raciLettere(cid):{},P=active().filter(n=>n!="Tutti");Object.keys(L).forEach(n=>{if(!P.includes(n))P.push(n)});
+  return`<div class="w rgrid"><label>Chi fa cosa per questa attività</label><p class="note" style="margin:0 0 6px">Tocca una lettera per ogni persona; tocca di nuovo per toglierla. <b>A</b> referente (uno solo) · <b>R</b> esegue · <b>C</b> consultato · <b>I</b> informato.</p><div class="rgl">${P.map(n=>`<div class="rgr" data-rgp="${esc(n)}"><span class="rgn">${esc(n)}</span><span class="rgb" role="group" aria-label="Lettera per ${esc(n)}">${RACI_L.map(([l,t])=>`<button type="button" class="rgk${L[n]==l?" on":""}" data-rgl="${l}" title="${esc(t)}" aria-pressed="${L[n]==l}" aria-label="${l} – ${esc(t)} per ${esc(n)}">${l}</button>`).join("")}</span></div>`).join("")}</div></div>`}
+function raciGridBind(f){f.querySelectorAll(".rgk").forEach(b=>b.onclick=()=>{const riga=b.closest(".rgr"),on=!b.classList.contains("on");
+  riga.querySelectorAll(".rgk").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});
+  if(on){if(b.dataset.rgl=="A")f.querySelectorAll('.rgk.on[data-rgl="A"]').forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true")}})}
+function raciGridRead(f){const o={};f.querySelectorAll(".rgr").forEach(r=>{const b=r.querySelector(".rgk.on");if(b)o[r.dataset.rgp]=b.dataset.rgl});return o}
+const raciGridA=L=>Object.keys(L).find(n=>L[n]=="A")||"";
+function raciGridDiv(cid,L){const o=raciLettere(cid),k=new Set(Object.keys(o).concat(Object.keys(L)));return[...k].some(n=>o[n]!=L[n])}
+async function raciScrivi(cid,L){let r=await sb.from("raci").delete().eq("categoria",cid);if(r&&r.error)throw r.error;
+  const rows=Object.keys(L).map(n=>({categoria:cid,persona:n,lettera:L[n]}));if(rows.length){r=await sb.from("raci").insert(rows);if(r&&r.error)throw r.error}
+  S.raci=(S.raci||[]).filter(x=>x.categoria!=cid).concat(rows)}
 /* tempo per area della RACI nel ciclo (Retrospettive, amministratori) */
 function areaBox(r){if(!(isAdm())||!(S.cat||[]).length)return"";const d=S.tasks.filter(t=>t.status=="fatta"&&t.done&&cyc(t.done)==r);const A={};
 d.forEach(t=>{const c=catDi(t.categoria),k=c?c.area:"Senza attività della Matrice";A[k]=A[k]||{n:0,min:0,ref:{}};A[k].n++;A[k].min+=+t.minuti||0});
@@ -162,18 +190,18 @@ function raciEdit(id){if(!isAdm())return;const c=(S.cat||[]).find(x=>x.id==id);i
   openDlg(`<h3>Modifica attività della Matrice RACI</h3>${L.length>1?`<div class="ranav"><button type="button" class="btn sm" id="raPrev"${prev?"":" disabled"} title="${prev?esc(prev.nome):""}" aria-label="Attività precedente">▲</button><span class="off">${pos+1} di ${L.length}${raciFiltro()?" trovate":""} · ${esc(c.area)}</span><button type="button" class="btn sm" id="raNext"${next?"":" disabled"} title="${next?esc(next.nome):""}" aria-label="Attività successiva">▼</button></div>`:""}<div class="f">
 <div><label for="reA">Area</label><select id="reA">${aree.map(a=>`<option${a==c.area?" selected":""}>${esc(a)}</option>`).join("")}<option value="__new">➕ Nuova area…</option></select><input id="reAn" placeholder="Nome della nuova area" hidden style="margin-top:6px"></div>
 <div><label for="reN">Attività</label><input id="reN" value="${esc(c.nome)}" required></div>
-<div><label for="reR">Referente (A)</label><select id="reR"><option value="">—</option>${active().map(n=>`<option${n==r?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
+${raciGrid(c.id)}
 <div><label class="chk"><input type="checkbox" id="reOn"${c.attiva?" checked":""}> Attiva (compare nella tendina dei task)</label></div>
 <p class="note" style="margin:0">Usata da ${usi} task. ${usi?"Cambiando il nome si aggiornano anche quelli.":"Non è usata: si può eliminare."}</p>
 </div><div class="acts">${usi?"":'<button type="button" class="btn" id="reDel" style="margin-right:auto;color:#c0392b">Elimina</button>'}<button type="button" class="btn" id="cx">Annulla</button><button class="btn p">Salva</button></div>`,
-  ()=>{const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),ref=$("reR").value,on=$("reOn").checked;
+  ()=>{const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),lett=raciGridRead(document),ref=raciGridA(lett),on=$("reOn").checked;
     if(!area||!nome){toast("Scrivi area e nome dell'attività.");return false}
     if((S.cat||[]).some(x=>x!==c&&x.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return false}
-    raciEditSave(c,{area,nome,ref,on});},
-  f=>{$("cx").onclick=()=>$("dlg").close();
-    const vai=async x=>{if(!x)return;const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),ref=$("reR").value,on=$("reOn").checked;
-      const cambiato=area!=c.area||nome!=c.nome||ref!=(refOf(c.nome)||"")||on!=c.attiva;
-      if(cambiato){if(!area||!nome){toast("Scrivi area e nome dell'attività.");return}if((S.cat||[]).some(y=>y!==c&&y.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return}await raciEditSave(c,{area,nome,ref,on})}
+    raciEditSave(c,{area,nome,ref,on,lett});},
+  f=>{$("cx").onclick=()=>$("dlg").close();raciGridBind(f);
+    const vai=async x=>{if(!x)return;const area=$("reA").value=="__new"?$("reAn").value.trim():$("reA").value,nome=$("reN").value.trim(),lett=raciGridRead(document),ref=raciGridA(lett),on=$("reOn").checked;
+      const cambiato=area!=c.area||nome!=c.nome||raciGridDiv(c.id,lett)||on!=c.attiva;
+      if(cambiato){if(!area||!nome){toast("Scrivi area e nome dell'attività.");return}if((S.cat||[]).some(y=>y!==c&&y.nome.toLowerCase()==nome.toLowerCase())){toast("Esiste già un'attività con questo nome.");return}await raciEditSave(c,{area,nome,ref,on,lett})}
       raciEdit(x.id)};
     if($("raPrev")){$("raPrev").onclick=()=>vai(prev);$("raNext").onclick=()=>vai(next)}$("reA").onchange=()=>{$("reAn").hidden=$("reA").value!="__new";if(!$("reAn").hidden)$("reAn").focus()};
     const d=$("reDel");if(d)d.onclick=()=>raciDel(c)})}
@@ -181,8 +209,7 @@ async function raciEditSave(c,v){const by=ME.email||null,old=c.nome,oldRef=refOf
   try{const ch={};if(v.area!=c.area){ch.area=v.area;ch.ordine=Math.max(0,...(S.cat||[]).filter(x=>x.area==v.area).map(x=>x.ordine||0))+1}if(v.nome!=c.nome)ch.nome=v.nome;if(v.on!=c.attiva)ch.attiva=v.on;
     if(Object.keys(ch).length){const r=await sb.from("categorie").update(Object.assign({updated_by:by},ch)).eq("id",c.id);if(r&&r.error)throw r.error;Object.assign(c,ch)}
     if(v.nome!=old){S.tasks.forEach(t=>{if(t.categoria==old)t.categoria=v.nome});save()}
-    if(v.ref!=oldRef){let r=await sb.from("raci").delete().eq("categoria",c.id).eq("lettera","A");if(r&&r.error)throw r.error;if(v.ref){r=await sb.from("raci").upsert({categoria:c.id,persona:v.ref,lettera:"A"});if(r&&r.error)throw r.error}
-      S.raci=(S.raci||[]).filter(x=>!(x.categoria==c.id&&(x.lettera=="A"||x.persona==v.ref))).concat(v.ref?[{categoria:c.id,persona:v.ref,lettera:"A"}]:[])}
+    if(v.lett?raciGridDiv(c.id,v.lett):v.ref!=oldRef)await raciScrivi(c.id,v.lett||Object.assign(raciLettere(c.id),{}));
     S.cat.sort((a,b)=>a.area==b.area?(a.ordine||0)-(b.ordine||0):0);toast(`Attività “${v.nome}” aggiornata.`);draw()}
   catch(e){toast("Modifica non salvata: "+(e.message||e));draw()}}
 async function raciDel(c){if(S.tasks.some(t=>t.categoria==c.nome)){toast("È usata da alcuni task: disattivala invece di eliminarla.");return}
