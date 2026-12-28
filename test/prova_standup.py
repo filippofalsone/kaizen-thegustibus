@@ -10,7 +10,7 @@ ko=[]
 def ok(c,m):
     print(' ','✓' if c else '✗',m)
     if not c: ko.append(m)
-PREP="""(()=>{const g=q=>{const d=new Date(TODAY+'T12:00:00');if(q=='ieri')d.setDate(d.getDate()-1);if(q=='l')d.setDate(d.getDate()-3);return sxIso(d)},c=S.cat.filter(x=>x.attiva!==false);const a1=c[0],a2=c.find(x=>x.area!=a1.area);
+PREP="""(()=>{const g=q=>{const d=new Date(TODAY+'T12:00:00');if(q=='ieri')d.setDate(d.getDate()-1);if(q=='l'){const x=new Date(sxDalBase()+'T12:00:00');x.setDate(x.getDate()-1);return sxIso(x)}return sxIso(d)},c=S.cat.filter(x=>x.attiva!==false);const a1=c[0],a2=c.find(x=>x.area!=a1.area);
 const ps=active().filter(p=>p!='Tutti').slice(0,2);const mk=(id,d,o,cat,min,mig,story)=>({id,desc:'Imprevisto '+id,story:story||null,owner:o,members:[],due:d,done:d,status:'fatta',prio:'Media',cad:'Una tantum',note:'',tipo:'Imprevisto',categoria:cat,minuti:String(min),migliorabile:mig,chi_poteva:'',sigla:''});
 S.tasks.forEach(t=>{if(t.done>=g('l'))t.done='2000-01-01'});
 S.tasks.push(mk('SXA',g('ieri'),ps[0],a1.nome,45,'SI'),mk('SXB',g('ieri'),ps[0],a1.nome,5,'NO'),mk('SXC',g('ieri'),ps[1],a2.nome,30,'SI'),mk('SXD',g('oggi'),ps[1],a1.nome,10,''),mk('SXE',g('ieri'),ps[0],'Categoria vecchia',15,'SI'));
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ok('Imprevisto SXA' in t and 'Imprevisto SXB' in t and 'Imprevisto SXE' in t,'persona scelta: vede i suoi imprevisti di ieri')
     ok('Imprevisto SXC' not in t,'non vede quelli di un collega')
     ok('Imprevisto SXF' not in t,'gli annullati non contano')
-    ok('Imprevisto SXG' not in t,'di base il periodo parte da ieri: tre giorni fa non c\'è')
+    ok('Imprevisto SXG' not in t,'di base il periodo parte da ieri (il lunedì da venerdì): il giorno prima non c\'è')
     ok(pg.evaluate("sxDalBase('2026-12-21')")=='2026-12-18','il lunedì il periodo parte da venerdì')
     ok(pg.evaluate("sxDalBase('2026-12-23')")=='2026-12-22','negli altri giorni parte da ieri')
     ok(pg.get_attribute('#sxdal','min')=='2026-12-10' and pg.get_attribute('#sxdal','max')==pg.evaluate('TODAY'),'si può scegliere dal 10/12/2026 fino a oggi')
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     ok(I['p0'] not in t.replace('Imprevisti di','') and I['p1'] not in t,'nessun nome di persona nella pagina')
     ok(pg.evaluate("V.me")==I['p0'],'la persona scelta resta la stessa per le altre schede')
     ok('Imprevisto SXD' in t,'il periodo arriva fino a oggi')
-    g3=pg.evaluate("(()=>{const d=new Date(TODAY+'T12:00:00');d.setDate(d.getDate()-3);return sxIso(d)})()")
+    g3=pg.evaluate("(()=>{const d=new Date(sxDalBase()+'T12:00:00');d.setDate(d.getDate()-1);return sxIso(d)})()")
     pg.fill('#sxdal',g3);pg.dispatch_event('#sxdal','change');pg.wait_for_timeout(150);t=body()
     ok('Imprevisto SXG' in t and 'Imprevisto SXA' in t and 'Da ' in t,'scegliendo un giorno di partenza si vedono tutti i giorni fino a oggi')
     pg.fill('#sxdal','2026-12-01');pg.dispatch_event('#sxdal','change');pg.wait_for_timeout(150)
