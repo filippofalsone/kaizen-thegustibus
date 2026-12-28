@@ -50,11 +50,23 @@ with sync_playwright() as p:
     ok('50 min' in sec[0][2] and '1 su 2' in sec[0][2],'numeri del settore: tempo e migliorabili')
     ok(pg.locator('.sxtag.si').count()>=1 and pg.locator('.sxtag.no').count()==1,'etichette migliorabile / non migliorabile')
     ok(pg.locator('#add').is_hidden() and pg.locator('#fab').is_hidden(),'nessun pulsante «Nuovo» nella scheda')
+    ap=pg.evaluate("""(()=>{const a=S.cat.find(x=>x.attiva!==false).nome,dal=sxDal(),prima=(()=>{const x=new Date(dal+'T12:00:00');x.setDate(x.getDate()-5);return sxIso(x)})();
+      const mk=(id,c,due)=>({id,desc:'Imprevisto '+id,story:null,owner:V.me,members:[],due,done:'',status:'aperta',tipo:'Imprevisto',categoria:a,minuti:null,migliorabile:'',created_at:c+'T09:00:00'});
+      S.tasks.push(mk('SXO1',TODAY,TODAY),mk('SXO2',prima,TODAY),mk('SXO3',prima,prima));draw();
+      const li=id=>{const b=document.querySelector('[data-edit='+id+']');return b?b.closest('li').innerText:''};return{o1:li('SXO1'),o2:li('SXO2'),o3:li('SXO3'),tot:document.querySelector('.sxtot').innerText}})()""")
+    ok('Da fare' in ap['o1'] and 'migliorabile' not in ap['o1'],'un imprevisto ancora da fare inserito nel periodo c\'è, con lo stato «Da fare»')
+    ok(ap['o2']!='','anche quello inserito prima ma in scadenza nel periodo')
+    ok(ap['o3']=='','quello vecchio, fuori dal periodo, no')
+    ok('ancora da fare' in ap['tot'],'in alto si vede quanti sono ancora da fare')
+    pg.evaluate("S.tasks=S.tasks.filter(t=>!t.id.startsWith('SXO'));draw()")
     pg.click('.sxd >> text=Imprevisto SXA');pg.wait_for_timeout(250)
     ok(pg.evaluate("$('dlg').open") and pg.input_value('#fd')=='Imprevisto SXA','toccando il task si apre il suo dettaglio')
     pg.evaluate("$('dlg').close()")
     sid=pg.evaluate("(()=>{const s=S.stories.find(s=>s.status=='attiva'&&!s.riservata&&!isDraft(s));S.tasks.find(t=>t.id=='SXA').story=s.id;draw();return s.id})()");pg.wait_for_timeout(150)
     ok(pg.locator(f'.sxst[data-sedit="{sid}"]').count()==1,'sotto il task c\'è la sua storia')
+    st=pg.evaluate(f"(()=>{{const s=S.stories.find(x=>x.id=={json.dumps(sid)});const r=document.querySelector('.sxst[data-sedit=\"{sid}\"]').parentElement;return [r.querySelector('.sxstato').textContent,s.phase,document.querySelector('[data-edit=SXA]').parentElement.querySelector('.sxstato').textContent]}})()")
+    ok(st[2]=='Fatto' and st[0]==({'Chiusa':'Chiusa','In corso':'In corso'}.get(st[1],'Da fare')),'a sinistra di task e storia c\'è lo stato ('+str(st)+')')
+    ok(pg.evaluate("[sxStato({status:'aperta',tipo:'In valutazione'},'t'),sxStato({status:'aperta',due:'2000-01-01'},'t'),sxStato({status:'annullata',phase:'In corso'},'s')].join('|')").count('In valutazione')==1 and 'Scaduto' in pg.evaluate("sxStato({status:'aperta',due:'2000-01-01'},'t')") and 'Annullata' in pg.evaluate("sxStato({status:'annullata',phase:'In corso'},'s')"),'stati: in valutazione, scaduto, annullata')
     pg.click(f'.sxst[data-sedit="{sid}"]');pg.wait_for_timeout(250)
     ok(pg.evaluate("$('dlg').open") and sid in pg.inner_text('#frm'),'toccando la storia si apre il dettaglio della storia')
     pg.evaluate("$('dlg').close();S.tasks.find(t=>t.id=='SXA').story=null;draw()")
@@ -77,7 +89,7 @@ with sync_playwright() as p:
     ok(pg.locator('#me option[value=__tutti]').count()==0,'nelle altre schede «Tutto il team» non c\'è')
     # giorno vuoto
     pg.evaluate("S.tasks.forEach(t=>{if(t.id.startsWith('SX'))t.done='2000-01-01'});V.tab='standup';draw()");pg.wait_for_timeout(100)
-    ok('Nessun imprevisto chiuso' in body(),'giorno senza imprevisti: messaggio chiaro')
+    ok('Nessun imprevisto ' in body() and pg.locator('.sxsec').count()==0,'giorno senza imprevisti: messaggio chiaro')
     # telefono: la barra in basso ci sta
     pg.set_viewport_size({'width':390,'height':844});pg.evaluate(PREP);pg.evaluate("V.sxDal='';draw()");pg.wait_for_timeout(200)
     ov=pg.evaluate("(()=>{const n=document.getElementById('tabs');return [...n.children].some(b=>b.scrollWidth>b.clientWidth+1)||n.scrollWidth>n.clientWidth+1})()")
