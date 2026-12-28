@@ -38,7 +38,7 @@ $("lf").onsubmit=async e=>{e.preventDefault();const em=$("le").value.trim(),pw=$
 let chan=null,rT=null,pend=false,inRec=false;
 function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pend=true;return}await busy;const d=DLGSEQ,sv=SAVESEQ;
 /* v2.20: se mentre arrivano i dati si apre una finestra o si salva qualcosa, i dati arrivati sono vecchi: si scartano e si ricarica dopo */
-try{if(await load(()=>!$("dlg").open&&d==DLGSEQ&&sv==SAVESEQ)===false){if($("dlg").open)pend=true;else remote();return}draw()}catch(e){setSync("Non collegato",0)}},600)}
+try{if(await load(()=>!$("dlg").open&&d==DLGSEQ&&sv==SAVESEQ)===false){if($("dlg").open)pend=true;else remote();return}draw();if(typeof docCarica=="function")docCarica()}catch(e){setSync("Non collegato",0)}},600)}
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
