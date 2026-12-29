@@ -79,9 +79,21 @@ with sync_playwright() as p:
     ok(c['id'] in vis2,'anche scrivendo il nome si trovano le righe dove la persona è I (non solo referente)')
     pg.fill('#raciQ','');pg.wait_for_timeout(100)
     # PDF della Matrice
+    pg.evaluate("window.__noprint=1");pg.click('#raciPdf');pg.wait_for_timeout(200)
+    ok(pg.locator('input[name="rfmt"]').count()==2 and pg.locator('input[name="rfmt"][value="A4"]').is_checked(),'prima della stampa si sceglie il formato: A4 (proposto) o A3')
+    pg.check('input[name="rfmt"][value="A3"]')
     with pg.expect_popup() as pop:
-        pg.evaluate("window.__noprint=1");pg.click('#raciPdf')
+        pg.click('#rfok')
+    w3=pop.value;w3.wait_for_load_state()
+    ok('size:A3 landscape' in w3.content() and 'font-size:13pt' in w3.content(),'A3: foglio A3 orizzontale con caratteri più grandi')
+    w3.close()
+    pg.click('#raciPdf');pg.wait_for_timeout(200)
+    ok(pg.locator('input[name="rfmt"][value="A3"]').is_checked(),'la scelta A3 resta per la volta dopo')
+    pg.check('input[name="rfmt"][value="A4"]')
+    with pg.expect_popup() as pop:
+        pg.click('#rfok')
     w=pop.value;w.wait_for_load_state();txt=w.inner_text('body')
+    ok('size:A4 landscape' in w.content(),'A4: foglio A4 orizzontale')
     ok('Matrice RACI – The Gustibus' in txt and 'Ordini del pane di prova' in txt and 'Per persona' in txt,'«Scarica PDF» apre la Matrice pronta da stampare, con la parte per persona')
     righe=w.evaluate("document.querySelectorAll('tbody tr:not(.ar)').length")
     ok(righe==pg.evaluate("(S.cat||[]).filter(c=>c.attiva).length"),'una riga per ogni attività attiva ('+str(righe)+')')
