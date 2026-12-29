@@ -6,7 +6,7 @@
      non entra nei suoi elenchi né nelle sue statistiche.
    - Le persone coinvolte che la Matrice non prevede per quell'attività sono in arancione ("fuori Matrice").
    - Vale per i task nuovi e per quelli aperti che si modificano; quelli chiusi o annullati non cambiano. */
-const RCA_LET={A:"referente (A)",R:"esegue (R)",C:"da consultare (C)",I:"da informare (I)"};
+const RCA_LET={AR:"referente che esegue (A/R)",A:"referente (A)",R:"esegue (R)",C:"da consultare (C)",I:"da informare (I)"};
 /* riga della Matrice per il nome di un'attività: {persona: lettera}, solo persone attive */
 function rcaRiga(nome){const c=typeof catDi=="function"?catDi(nome):null;if(!c)return{};const att=new Set(active());const L={};
   (S.raci||[]).filter(x=>x.categoria==c.id&&att.has(x.persona)).forEach(x=>{L[x.persona]=x.lettera});return L}

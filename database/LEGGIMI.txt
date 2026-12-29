@@ -46,6 +46,7 @@ non servono per un database nuovo, il file 00 contiene già il loro risultato)
   29_vedi_come.sql            gli amministratori possono leggere il momento "novità viste" di tutti, per "vedi come" (v2.23)
   30_chiuso_da.sql            storie e task: chi li ha chiusi, quando e perché (se al posto del responsabile); recupera chi e quando dallo storico (v2.27)
   31_esito_storia.sql         storie: "esito" e "obiettivo raggiunto/in parte/non raggiunto" e data di verifica alla chiusura (v2.31)
+32_raci_ar.sql            v2.33: lettera A/R nella Matrice RACI (referente che esegue anche)
   (Kaizen Docs) 10_kd_installazione.sql, 11_kd_copia_da_1x.sql, 12_kd_proposte.sql nel repository kaizen-docs:
                               manuali nello stesso database; il 12 serve al "Documento da pubblicare" della chiusura storia (v2.32)
 

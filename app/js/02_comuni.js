@@ -46,7 +46,9 @@ const SCALA_MIN=[1,5,10,15,30,45,60,90,120],PUNTI=[1,2,3,5,8,13];
 function capOf(p,r){const a=(S.cap||[]).filter(c=>c.persona==p&&c.retro<=r).sort((x,y)=>y.retro.localeCompare(x.retro));return a.length?+a[0].ore:capBase()}
 /* Matrice RACI: referente (lettera A) di una categoria, per nome */
 function catDi(nome){return(S.cat||[]).find(c=>c.nome==nome)}
-function refOf(nome){const c=catDi(nome);if(!c)return"";const r=(S.raci||[]).find(x=>x.categoria==c.id&&x.lettera=="A");return r?r.persona:""}
+/* v2.33: lettera "AR" = referente che esegue anche (vale sia come A sia come R) */
+const raciHa=(let,l)=>let==l||(let=="AR"&&(l=="A"||l=="R"));
+function refOf(nome){const c=catDi(nome);if(!c)return"";const r=(S.raci||[]).find(x=>x.categoria==c.id&&raciHa(x.lettera,"A"));return r?r.persona:""}
 const raciNormC=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function catSelect(val,req){const cs=(S.cat||[]).filter(c=>c.attiva||c.nome==val);const aree=[...new Set(cs.map(c=>c.area))];const old=val&&!catDi(val);
 const lab=val?(esc(val)+(refOf(val)?` <span class="off">— ${esc(refOf(val))}</span>`:"")+(old?' <span class="off">(categoria precedente)</span>':"")):'<span class="off">— scegli l\'attività della Matrice RACI —</span>';

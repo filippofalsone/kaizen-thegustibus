@@ -4,7 +4,7 @@
    - chi va informato (I) dovrebbe essere coinvolto, così riceve le notifiche;
    - chi è coinvolto ma non compare nella riga della Matrice è "fuori matrice". */
 /* persone della Matrice per un'attività (id categoria) e una lettera */
-function raciDi(cid,l){return(S.raci||[]).filter(x=>x.categoria==cid&&x.lettera==l).map(x=>x.persona).sort((a,b)=>a.localeCompare(b,"it"))}
+function raciDi(cid,l){return(S.raci||[]).filter(x=>x.categoria==cid&&raciHa(x.lettera,l)).map(x=>x.persona).sort((a,b)=>a.localeCompare(b,"it"))}
 /* l'attività ha qualcosa oltre al referente? */
 const rcPiena=cid=>(S.raci||[]).some(x=>x.categoria==cid&&x.lettera!="A");
 function rcPer(){const rs=R(),nr=nextR(),lr=lastR(),p=V.rcp||"all";

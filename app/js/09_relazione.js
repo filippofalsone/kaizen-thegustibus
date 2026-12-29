@@ -141,7 +141,7 @@ ${aree.map(a=>`<tr class="sec" data-rarea="${esc(a)}"><td colspan="${(adm?3:2)+(
 </tbody></table></div>
 ${adm?`<div class="xpbox"><button type="button" class="btn p" id="rnGo">+ Nuova attività</button> <span class="off">Area, nome e chi fa cosa (A/R/C/I) in un solo passaggio.</span></div>`:""}`}
 async function raciSave(el){if(!(isAdm()))return;const id=el.dataset.cid,c=(S.cat||[]).find(x=>x.id==id);if(!c)return;const by=ME.email||null;
-try{if(el.classList.contains("raciR")){const v=el.value;let r=await sb.from("raci").delete().eq("categoria",id).eq("lettera","A");if(r&&r.error)throw r.error;if(v){r=await sb.from("raci").upsert({categoria:id,persona:v,lettera:"A"});if(r&&r.error)throw r.error}S.raci=(S.raci||[]).filter(x=>!(x.categoria==id&&(x.lettera=="A"||x.persona==v))).concat(v?[{categoria:id,persona:v,lettera:"A"}]:[]);toast(v?`Referente di “${c.nome}”: ${v}`:`“${c.nome}” è senza referente`)}
+try{if(el.classList.contains("raciR")){const v=el.value;const L=raciLettere(id);Object.keys(L).forEach(n=>{if(L[n]=="A")delete L[n];else if(L[n]=="AR")L[n]="R"});if(v)L[v]=raciHa(L[v],"R")?"AR":"A";await raciScrivi(id,L);toast(v?`Referente di “${c.nome}”: ${v}`:`“${c.nome}” è senza referente`)}
 else if(el.classList.contains("raciA")){const r=await sb.from("categorie").update({attiva:el.checked,updated_by:by}).eq("id",id);if(r&&r.error)throw r.error;c.attiva=el.checked;toast(`“${c.nome}” ${c.attiva?"attiva":"disattivata: non compare più nella tendina"}`)}
 else if(el.classList.contains("raciN")){const v=el.value.trim();if(!v||v==c.nome){el.value=c.nome;return}if((S.cat||[]).some(x=>x!==c&&x.nome.toLowerCase()==v.toLowerCase())){toast("Esiste già un'attività con questo nome.");el.value=c.nome;return}const r=await sb.from("categorie").update({nome:v,updated_by:by}).eq("id",id);if(r&&r.error)throw r.error;const old=c.nome;c.nome=v;S.tasks.forEach(t=>{if(t.categoria==old)t.categoria=v});save();toast(`Attività rinominata: “${v}”`)}}
 catch(e){toast("Modifica non salvata: "+(e.message||e));draw()}}
@@ -166,15 +166,15 @@ async function raciNewSave(v){const n=Math.max(0,...(S.cat||[]).map(c=>+String(c
     await raciScrivi(id,v.lett);const k=Object.keys(v.lett).length;toast(`Aggiunta “${v.nome}”`+(k?` con ${k} ${k==1?"persona":"persone"} nella Matrice`:""));draw()}
   catch(e){toast("Attività non aggiunta: "+(e.message||e));draw()}}
 /* griglia persone × lettere: una lettera per persona, un solo referente (A) */
-const RACI_L=[["A","Referente: decide e risponde"],["R","Esegue"],["C","Va consultato prima"],["I","Va informato"]];
+const RACI_L=[["A","Referente: decide e risponde"],["AR","Referente che esegue anche (A e R)"],["R","Esegue"],["C","Va consultato prima"],["I","Va informato"]];
 function raciLettere(cid){const o={};(S.raci||[]).filter(x=>x.categoria==cid).forEach(x=>o[x.persona]=x.lettera);return o}
 function raciGrid(cid){const L=cid?raciLettere(cid):{},P=active().filter(n=>n!="Tutti");Object.keys(L).forEach(n=>{if(!P.includes(n))P.push(n)});
-  return`<div class="w rgrid"><label>Chi fa cosa per questa attività</label><p class="note" style="margin:0 0 6px">Tocca una lettera per ogni persona; tocca di nuovo per toglierla. <b>A</b> referente (uno solo) · <b>R</b> esegue · <b>C</b> consultato · <b>I</b> informato.</p><div class="rgl">${P.map(n=>`<div class="rgr" data-rgp="${esc(n)}"><span class="rgn">${esc(n)}</span><span class="rgb" role="group" aria-label="Lettera per ${esc(n)}">${RACI_L.map(([l,t])=>`<button type="button" class="rgk${L[n]==l?" on":""}" data-rgl="${l}" title="${esc(t)}" aria-pressed="${L[n]==l}" aria-label="${l} – ${esc(t)} per ${esc(n)}">${l}</button>`).join("")}</span></div>`).join("")}</div></div>`}
+  return`<div class="w rgrid"><label>Chi fa cosa per questa attività</label><p class="note" style="margin:0 0 6px">Tocca una lettera per ogni persona; tocca di nuovo per toglierla. <b>A</b> referente (uno solo) · <b>A/R</b> referente che esegue anche · <b>R</b> esegue · <b>C</b> consultato · <b>I</b> informato.</p><div class="rgl">${P.map(n=>`<div class="rgr" data-rgp="${esc(n)}"><span class="rgn">${esc(n)}</span><span class="rgb" role="group" aria-label="Lettera per ${esc(n)}">${RACI_L.map(([l,t])=>`<button type="button" class="rgk${L[n]==l?" on":""}" data-rgl="${l}" title="${esc(t)}" aria-pressed="${L[n]==l}" aria-label="${l=="AR"?"A/R":l} – ${esc(t)} per ${esc(n)}">${l=="AR"?"A/R":l}</button>`).join("")}</span></div>`).join("")}</div></div>`}
 function raciGridBind(f){f.querySelectorAll(".rgk").forEach(b=>b.onclick=()=>{const riga=b.closest(".rgr"),on=!b.classList.contains("on");
   riga.querySelectorAll(".rgk").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});
-  if(on){if(b.dataset.rgl=="A")f.querySelectorAll('.rgk.on[data-rgl="A"]').forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true")}})}
+  if(on){if(b.dataset.rgl=="A"||b.dataset.rgl=="AR")f.querySelectorAll('.rgk.on[data-rgl="A"],.rgk.on[data-rgl="AR"]').forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true")}})}
 function raciGridRead(f){const o={};f.querySelectorAll(".rgr").forEach(r=>{const b=r.querySelector(".rgk.on");if(b)o[r.dataset.rgp]=b.dataset.rgl});return o}
-const raciGridA=L=>Object.keys(L).find(n=>L[n]=="A")||"";
+const raciGridA=L=>Object.keys(L).find(n=>raciHa(L[n],"A"))||"";
 function raciGridDiv(cid,L){const o=raciLettere(cid),k=new Set(Object.keys(o).concat(Object.keys(L)));return[...k].some(n=>o[n]!=L[n])}
 async function raciScrivi(cid,L){let r=await sb.from("raci").delete().eq("categoria",cid);if(r&&r.error)throw r.error;
   const rows=Object.keys(L).map(n=>({categoria:cid,persona:n,lettera:L[n]}));if(rows.length){r=await sb.from("raci").insert(rows);if(r&&r.error)throw r.error}
@@ -232,9 +232,9 @@ function raciMatch(c){const q=raciNorm((V.raciQ||"").trim()),r=refOf(c.nome)||""
 function raciApply(){const rows=[...document.querySelectorAll("table.raci tr[data-rcid]")];if(!rows.length)return;let n=0;const vis={};
   const P=V.raciRf&&V.raciRf!="__none"?V.raciRf:"",cnt={};
   rows.forEach(tr=>{const c=(S.cat||[]).find(x=>x.id==tr.dataset.rcid);const ok=c&&raciMatch(c);tr.hidden=!ok;if(ok){n++;vis[tr.dataset.rarea]=1}
-    const sp=tr.querySelector(".racilet");if(sp){const l=ok&&P?raciLetDi(c,P):"";sp.textContent=l;sp.hidden=!l;sp.title=l?P+": "+({A:"referente",R:"esegue",C:"va consultato",I:"va informato"})[l]:"";if(l)cnt[l]=(cnt[l]||0)+1}});
+    const sp=tr.querySelector(".racilet");if(sp){const l=ok&&P?raciLetDi(c,P):"";sp.textContent=l=="AR"?"A/R":l;sp.hidden=!l;sp.title=l?P+": "+({A:"referente",AR:"referente che esegue anche",R:"esegue",C:"va consultato",I:"va informato"})[l]:"";if(l)cnt[l]=(cnt[l]||0)+1}});
   document.querySelectorAll("table.raci tr.sec").forEach(tr=>tr.hidden=!vis[tr.dataset.rarea]);
-  const el=$("raciN");if(el)el.textContent=raciFiltro()?(n?`${n} ${n==1?"attività trovata":"attività trovate"}${P?" · "+P+": "+["A","R","C","I"].filter(l=>cnt[l]).map(l=>cnt[l]+" "+l).join(", "):""}${n>1&&isAdm()?" · apri ✏️ Modifica e scorri con ▲ ▼":""}`:"Nessuna attività trovata"):""}
+  const el=$("raciN");if(el)el.textContent=raciFiltro()?(n?`${n} ${n==1?"attività trovata":"attività trovate"}${P?" · "+P+": "+["A","AR","R","C","I"].filter(l=>cnt[l]).map(l=>cnt[l]+" "+(l=="AR"?"A/R":l)).join(", "):""}${n>1&&isAdm()?" · apri ✏️ Modifica e scorri con ▲ ▼":""}`:"Nessuna attività trovata"):""}
 document.addEventListener("input",e=>{if(e.target&&e.target.id=="raciQ"){V.raciQ=e.target.value;raciApply()}});
 document.addEventListener("change",e=>{if(e.target&&e.target.id=="raciRf"){V.raciRf=e.target.value;raciApply()}});
 
@@ -242,8 +242,8 @@ document.addEventListener("change",e=>{if(e.target&&e.target.id=="raciRf"){V.rac
 function raciPdfHtml(){const cs=(S.cat||[]).filter(c=>c.attiva),aree=[...new Set(cs.map(c=>c.area))],L=(c,l)=>raciDi(c.id,l).join(", ");
   const oggi=it4(TODAY),per={};(S.raci||[]).forEach(x=>{const c=cs.find(y=>y.id==x.categoria);if(c)(per[x.persona]=per[x.persona]||[]).push([x.lettera,c])});
   const tab=aree.map(a=>`<tr class="ar"><td colspan="5">${esc(a)}</td></tr>`+cs.filter(c=>c.area==a).map(c=>`<tr><td>${esc(c.nome)}</td><td class="a">${esc(L(c,"A"))||"—"}</td><td>${esc(L(c,"R"))}</td><td>${esc(L(c,"C"))}</td><td>${esc(L(c,"I"))}</td></tr>`).join("")).join("");
-  const ord={A:0,R:1,C:2,I:3},nomi={A:"Referente",R:"Esegue",C:"Consultato",I:"Informato"};
-  const pp=Object.keys(per).sort((a,b)=>a.localeCompare(b,"it")).map(n=>`<div class="pp"><h3>${esc(n)}</h3><ul>${per[n].sort((x,y)=>ord[x[0]]-ord[y[0]]||x[1].nome.localeCompare(y[1].nome,"it")).map(([l,c])=>`<li><b class="l">${l}</b> ${esc(c.nome)} <span class="g">· ${esc(c.area)} · ${nomi[l]}</span></li>`).join("")}</ul></div>`).join("");
+  const ord={A:0,AR:0,R:1,C:2,I:3},nomi={A:"Referente",AR:"Referente che esegue",R:"Esegue",C:"Consultato",I:"Informato"};
+  const pp=Object.keys(per).sort((a,b)=>a.localeCompare(b,"it")).map(n=>`<div class="pp"><h3>${esc(n)}</h3><ul>${per[n].sort((x,y)=>ord[x[0]]-ord[y[0]]||x[1].nome.localeCompare(y[1].nome,"it")).map(([l,c])=>`<li><b class="l">${l=="AR"?"A/R":l}</b> ${esc(c.nome)} <span class="g">· ${esc(c.area)} · ${nomi[l]}</span></li>`).join("")}</ul></div>`).join("");
   return`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Matrice RACI The Gustibus – ${oggi}</title><style>
 @page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#14202f;margin:0}
 h1{font-size:17pt;margin:0 0 2px}h2{font-size:13pt;margin:18px 0 6px;color:#1f3864}.sub{color:#5b6676;margin:0 0 8px}

@@ -41,6 +41,25 @@ with sync_playwright() as p:
     ok(pg.locator(q(P[1],'A')+'.on').count()==1 and pg.locator(q(P[2],'C')+'.on').count()==1,'nella modifica la griglia mostra le lettere già scelte')
     pg.click(q(P[2],'R'));pg.click('#frm button.btn.p');pg.wait_for_timeout(400)
     ok(pg.evaluate(f"raciLettere({json.dumps(c['id'])})")[P[2]]=='R','dalla modifica si cambiano le lettere')
+    # v2.33: A/R = referente che esegue anche; un solo referente tra A e A/R
+    pg.evaluate(f"raciEdit({json.dumps(c['id'])})");pg.wait_for_timeout(200)
+    ok(pg.locator(q(P[0],'AR')).inner_text()=='A/R','nella griglia c\'è il tasto A/R')
+    pg.click(q(P[0],'AR'))
+    ok(pg.locator('.rgk.on[data-rgl="A"],.rgk.on[data-rgl="AR"]').count()==1 and pg.locator(q(P[0],'AR')+'.on').count()==1,'scegliendo A/R il vecchio referente A si toglie')
+    pg.click('#frm button.btn.p');pg.wait_for_timeout(400)
+    L2=pg.evaluate(f"raciLettere({json.dumps(c['id'])})")
+    ok(L2.get(P[0])=='AR' and P[1] not in L2,'salvato A/R '+json.dumps(L2))
+    ok(pg.evaluate(f"refOf({json.dumps('Ordini del pane di prova')})")==P[0],'chi ha A/R è il referente')
+    ok(P[0] in pg.evaluate(f"raciDi({json.dumps(c['id'])},'R')") and P[0] in pg.evaluate(f"raciDi({json.dumps(c['id'])},'A')"),'A/R conta sia come A sia come R')
+    # dal menu «Referente» della tabella: chi aveva R diventa A/R, il vecchio A/R torna R
+    pg.evaluate("V.tab='persone';V.ptab='raci';draw()");pg.wait_for_timeout(200)
+    sel=f'tr[data-rcid="{c["id"]}"] select.raciR'
+    if pg.locator(sel).count():
+        pg.select_option(sel,P[2]);pg.wait_for_timeout(500)
+        L3=pg.evaluate(f"raciLettere({json.dumps(c['id'])})")
+        ok(L3.get(P[2])=='AR' and L3.get(P[0])=='R','dal menu Referente: '+json.dumps(L3))
+    # PDF e ricerca con A/R
+    pg.evaluate("V.raciQ='';V.raciRf='';draw()");pg.wait_for_timeout(150)
     # senza referente: chiede conferma
     pg.click('#rnGo');pg.wait_for_timeout(200);pg.fill('#rwN','Senza referente');pg.once('dialog',lambda d:d.dismiss());pg.click('#frm button.btn.p');pg.wait_for_timeout(200)
     ok(pg.evaluate("$('dlg').open") and not pg.evaluate("(S.cat||[]).some(x=>x.nome=='Senza referente')"),'senza referente chiede conferma prima di aggiungere')
@@ -53,7 +72,7 @@ with sync_playwright() as p:
     att=pg.evaluate(f"[...new Set((S.raci||[]).filter(x=>x.persona=={json.dumps(P[2])}).map(x=>x.categoria))]")
     ok(sorted(vis)==sorted(att) and c['id'] in vis,'scegliendo un nominativo si vedono le righe dove ha A, R, C o I ('+str(len(vis))+')')
     let=pg.evaluate(f"document.querySelector('tr[data-rcid=\"{c['id']}\"] .racilet').textContent")
-    ok(let=='R','accanto all\'attività c\'è la sua lettera')
+    ok(let=='A/R','accanto all\'attività c\'è la sua lettera ('+let+')')
     ok(P[2]+':' in pg.inner_text('#raciN'),'in alto il conteggio per lettera: '+pg.inner_text('#raciN'))
     pg.select_option('#raciRf','');pg.fill('#raciQ',P[3]);pg.wait_for_timeout(150)
     vis2=pg.evaluate("[...document.querySelectorAll('table.raci tr[data-rcid]')].filter(r=>!r.hidden).map(r=>r.dataset.rcid)")
