@@ -36,9 +36,13 @@ LB().innerHTML=`<p class="lmsg">Accedi con la tua email e la password che ti ha 
 $("lfg").onclick=async()=>{const em=$("le").value.trim();if(!em){$("lerr").className="lerr";$("lerr").textContent="Scrivi prima la tua email.";return}const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("lerr").className=error?"lerr":"lmsg";$("lerr").textContent=error?error.message:"Se l'email è registrata riceverai un link per scegliere una nuova password."};
 $("lf").onsubmit=async e=>{e.preventDefault();const em=$("le").value.trim(),pw=$("lp").value;if(!em||!pw)return;$("lgo").disabled=true;$("lerr").className="lmsg";$("lerr").textContent="Accesso in corso…";const{data,error}=await sb.auth.signInWithPassword({email:em,password:pw});$("lgo").disabled=false;if(error){$("lerr").className="lerr";$("lerr").textContent=/invalid/i.test(error.message)?"Email o password non corrette.":error.message;return}enter(data.session)}}
 let chan=null,rT=null,pend=false,inRec=false;
-function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pend=true;return}await busy;const d=DLGSEQ,sv=SAVESEQ;
+/* v2.36: mentre si scrive in un campo della pagina (data-keep, es. «Scrivi un promemoria») i dati dei colleghi
+   non ridisegnano la pagina: si aspetta che si esca dal campo, così quello che si sta scrivendo non si cancella */
+const scrivendo=()=>{const a=document.activeElement;return!!(a&&a.hasAttribute&&a.hasAttribute("data-keep"))};let pendK=false;
+document.addEventListener("focusout",e=>{if(pendK&&e.target.hasAttribute&&e.target.hasAttribute("data-keep"))setTimeout(()=>{if(pendK&&!scrivendo()){pendK=false;remote()}},150)});
+function remote(){clearTimeout(rT);rT=setTimeout(async()=>{if($("dlg").open){pend=true;return}if(scrivendo()){pendK=true;return}await busy;const d=DLGSEQ,sv=SAVESEQ;
 /* v2.20: se mentre arrivano i dati si apre una finestra o si salva qualcosa, i dati arrivati sono vecchi: si scartano e si ricarica dopo */
-try{if(await load(()=>!$("dlg").open&&d==DLGSEQ&&sv==SAVESEQ)===false){if($("dlg").open)pend=true;else remote();return}draw();if(typeof docCarica=="function")docCarica()}catch(e){setSync("Non collegato",0)}},600)}
+try{if(await load(()=>!$("dlg").open&&!scrivendo()&&d==DLGSEQ&&sv==SAVESEQ)===false){if($("dlg").open)pend=true;else if(scrivendo())pendK=true;else remote();return}draw();if(typeof docCarica=="function")docCarica()}catch(e){setSync("Non collegato",0)}},600)}
 $("dlg").addEventListener("close",()=>{if(pend){pend=false;remote()}});
 /* Versione sempre aggiornata: all'apertura e quando si torna sull'app controlla versione.json sul server;
    se è uscita una versione nuova ricarica la pagina con un indirizzo nuovo, così il browser non usa la copia vecchia */
@@ -71,7 +75,7 @@ draw()}
 async function boot(){if(!sb){showLogin("Configurazione mancante: apri config.js e inserisci l'indirizzo e la chiave del progetto Supabase.",1,"cfg");return}
 sb.auth.onAuthStateChange((ev,ses)=>{if(ev=="PASSWORD_RECOVERY"){inRec=true;showLogin("",0,"newpw")}});
 const{data}=await sb.auth.getSession();if(inRec||/type=recovery/.test(location.hash))return;if(data.session)enter(data.session);else showLogin()}
-function pmAdd(){const v=($("pmT").value||"").trim();if(!v){$("pmT").focus();return}S.pm.push({id:"t"+Date.now(),desc:v,story:"",owner:ME.name,members:[],due:$("pmD").value||"",done:"",status:"aperta",prio:"Media",cad:"Una tantum",note:"",tipo:"Promemoria",categoria:"",minuti:null,migliorabile:"",chi_poteva:"",sigla:"",created_at:new Date().toISOString()});save();draw();setTimeout(()=>{const x=$("pmT");if(x)x.focus()},0)}
+function pmAdd(){const v=($("pmT").value||"").trim();if(!v){$("pmT").focus();return}S.pm.push({id:"t"+Date.now(),desc:v,story:"",owner:ME.name,members:[],due:$("pmD").value||"",done:"",status:"aperta",prio:"Media",cad:"Una tantum",note:"",tipo:"Promemoria",categoria:"",minuti:null,migliorabile:"",chi_poteva:"",sigla:"",created_at:new Date().toISOString()});$("pmT").value="";if($("pmD"))$("pmD").value="";save();draw();setTimeout(()=>{const x=$("pmT");if(x)x.focus()},0)}
 document.addEventListener("keydown",e=>{if(e.target.id=="pmT"&&e.key=="Enter"){e.preventDefault();pmAdd()}});
 let sqT;document.addEventListener("input",e=>{if(e.target.id!="sq")return;const v=e.target.value;clearTimeout(sqT);sqT=setTimeout(()=>{V.sq=v;draw();const q=$("sq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
 let qT;document.addEventListener("input",e=>{if(e.target.id!="q")return;const v=e.target.value;clearTimeout(qT);qT=setTimeout(()=>{const was=!V.q;V.q=v;if(was&&v)V.sta="tutte";if(!v&&V.sta=="tutte")V.sta="aperta";draw();const q=$("q");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)});
@@ -83,3 +87,11 @@ function pwEyes(root){(root||document).querySelectorAll('input[type="password"]:
   b.addEventListener("click",()=>{const vis=inp.type=="password";inp.type=vis?"text":"password";b.classList.toggle("on",vis);b.setAttribute("aria-label",vis?"Nascondi la password":"Mostra la password");b.title=vis?"Nascondi la password":"Mostra la password";b.textContent=vis?"🙈":"👁";inp.focus()});
   w.appendChild(b)})}
 (()=>{const l=document.getElementById("login");if(!l)return;pwEyes(l);new MutationObserver(()=>pwEyes(l)).observe(l,{childList:true,subtree:true})})();
+
+/* v2.36: rete di sicurezza – se la pagina si ridisegna per altri motivi, i campi data-keep
+   conservano il testo, il cursore e la posizione (il testo si svuota solo quando il promemoria viene aggiunto) */
+{const _draw=draw;draw=function(){const k={};document.querySelectorAll("[data-keep]").forEach(e=>{if(e.id&&e.value)k[e.id]=e.value});
+  const a=document.activeElement,aid=a&&a.id&&a.hasAttribute&&a.hasAttribute("data-keep")?a.id:null;let s0=null,s1=null;try{if(aid&&a.type!="date"){s0=a.selectionStart;s1=a.selectionEnd}}catch(e){}
+  const r=_draw.apply(this,arguments);
+  for(const id in k){const e=document.getElementById(id);if(e&&!e.value)e.value=k[id]}
+  if(aid){const e=document.getElementById(aid);if(e&&document.activeElement!==e){e.focus();try{if(s0!=null)e.setSelectionRange(s0,s1)}catch(x){}}}return r}}
